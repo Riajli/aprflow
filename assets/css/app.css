@@ -570,6 +570,8 @@ ul.det li+li{margin-top:2px}
   .top .in{row-gap:8px}
   .who{display:flex} .who>div{display:none}
   .mnav{order:10;flex-basis:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .mnav:has(#lnkCat:not([hidden])){grid-template-columns:1fr 1fr 1fr}
+  .mnav:has(#lnkCat:not([hidden])) .tlink{padding-inline:4px}
   .top nav .tlink{justify-content:center;padding:10px 8px}
   .top a.tlink:not(.on){background:color-mix(in srgb,var(--brand-ink) 12%,transparent)}
   .tbtn.sair span{display:none}
@@ -667,3 +669,43 @@ ul.det li+li{margin-top:2px}
 .btn.verm{background:#c2382c;border-color:#c2382c;color:#fff}
 @media (max-width:600px){ .stb .tm{text-align:left} .stb .tt b{font-size:22px} .stb .bd .btn{width:100%} }
 .ibtn.dup{color:var(--brand)}
+
+/* ---------- Painel CAT (cat.html) ---------- */
+.nbadge{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--signal);color:#1d1503;font:700 11px/18px var(--f-body);text-align:center;vertical-align:1px}
+.st.nova::before{background:var(--signal)} .st.em_analise::before{background:var(--brand)} .st.emitida::before{background:var(--ok)}
+.st-obito{display:inline-block;margin-top:4px;padding:2px 6px;border-radius:4px;background:var(--bad-soft);color:var(--bad);font:600 11px/1.2 var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.btn.bad-o{color:var(--bad);border-color:var(--bad);background:var(--surface)}
+.cat-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.cat-top .sp{flex:1}
+.cat-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.cat-head h2{margin:0;font:700 28px/1 var(--f-display)}
+.cat-head .sp{flex:1}
+.cat-alert{margin-bottom:14px}
+.cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cat-grid .full{grid-column:1 / -1}
+@media (max-width:860px){.cat-grid{grid-template-columns:minmax(0,1fr)}}
+.cat-sec{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.cat-sec h3{margin:0 0 10px;font:700 17px/1.2 var(--f-display);color:var(--brand)}
+.cat-sec h3 small{font:500 12px/1 var(--f-mono);color:var(--muted);margin-left:6px}
+.cat-dl{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:2px 12px;margin:0}
+.cat-dl dt{color:var(--muted);font-size:14px;padding:6px 0}
+.cat-dl dd{margin:0;padding:2px 0}
+.cat-dl dd.txt{white-space:pre-wrap;line-height:1.5;padding:6px 0}
+@media (max-width:560px){.cat-dl{grid-template-columns:minmax(0,1fr)}.cat-dl dt{padding:6px 0 0}}
+.cp{display:inline-flex;align-items:center;gap:8px;max-width:100%;border:1px solid transparent;background:none;border-radius:6px;padding:4px 6px;margin-left:-6px;text-align:left;cursor:pointer;font:600 15px/1.35 var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+.cp:hover{border-color:var(--line);background:var(--surface-2)}
+.cp svg{width:14px;height:14px;flex:none;color:var(--muted)}
+.cp.ok svg{color:var(--ok)}
+.cod{font:500 13px/1 var(--f-mono);color:var(--muted)}
+.cat-sts{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cat-sts button{border:0;background:var(--surface);padding:9px 12px;font:600 14px/1 var(--f-display);letter-spacing:.03em;cursor:pointer}
+.cat-sts button+button{border-left:1px solid var(--line)}
+.cat-sts button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.cat-files{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cat-file{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:8px}
+.cat-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.cat-file .acts{display:flex;gap:6px}
+.cat-img{width:min(100%,980px)!important;max-height:92vh;grid-template-rows:auto minmax(0,1fr)}
+.cat-imgbox{overflow:auto;background:var(--surface-2);border-radius:8px;min-height:200px;display:grid;place-items:center}
+.cat-imgbox img{max-width:100%;display:block}
+@media (max-width:400px){ .mnav:has(#lnkCat:not([hidden])) .tlink svg{display:none} }

@@ -10,6 +10,7 @@ aprflow/
 ├── index.html            Entrar (login)
 ├── app.html              Lista de documentos e editor da APR / PT
 ├── admin.html            Usuários, clientes e troca de senha
+├── cat.html              Painel CAT: solicitações do formulário cat.aprflow.com.br (só administrador)
 ├── verificar.html        Página pública aberta pelo QR code do documento
 ├── CNAME                 Domínio aprflow.com.br
 ├── assets/
@@ -22,11 +23,14 @@ aprflow/
 │       ├── pdf.js        PDF do documento (texto, cabeçalho, rodapé, marca d'água)
 │       ├── assinatura.js Recorte das assinaturas
 │       ├── app.js        Lista e navegação
+│       ├── cat.js        Painel CAT
 │       └── admin.js      Administração
 ├── sql/
 │   ├── 01_estrutura.sql  Tabelas (rodar uma vez)
 │   ├── 02_funcoes.sql    Funções e regras (rodar de novo a cada atualização)
-│   └── 03_primeiro_acesso.sql  Cria o administrador inicial (uma vez)
+│   ├── 03_primeiro_acesso.sql  Cria o administrador inicial (uma vez)
+│   └── 04_cat.sql        Formulário de CAT: tabelas, bucket e funções (rodar de novo a cada atualização)
+├── supabase/functions/cat/index.ts  Função de servidor do formulário de CAT (colar no Supabase)
 └── .github/workflows/
     ├── manter-ativo.yml  Ping diário para o Supabase gratuito não pausar
     └── backup.yml        Backup semanal criptografado
@@ -198,3 +202,18 @@ Regras:
 - Depois da liberação, uma faixa fixa abaixo das abas mostra a situação em todas as abas, sem sair da tela ao rolar: verde (liberada, com o tempo restante), amarela (menos de 1 hora), vermelha (suspensa, com o motivo), vermelho-escuro (vencida) e cinza (encerrada). Tocar na faixa leva à aba 07.
 - As abas 07 e 08 abrem com o bloco da situação em destaque e os botões Suspender ou Retomar maiores.
 - Lista de documentos: ícone "Duplicar para nova APR" em cada documento, só para técnico, gestor e administrador. A cópia vem sem assinaturas, conferências, liberação, suspensões e encerramento, com a data de elaboração de hoje.
+
+## Formulário de CAT (cat.aprflow.com.br)
+
+O formulário público fica em outro repositório (`cat-aprflow`). Ele envia os dados e o atestado para a
+função de servidor `cat`, que guarda tudo no mesmo projeto Supabase do APRFlow:
+
+- tabela `cat_solicitacoes` (dados) e bucket privado `cat-atestados` (fotos e PDFs);
+- nenhuma política de acesso: o formulário não lê nada, e só o administrador vê pelo menu **CAT**;
+- aviso por e-mail a cada envio (Resend), sem dados de saúde;
+- limite de 5 envios por hora por rede e 40 por dia, campo invisível contra robôs.
+
+Atualizar: mudou `sql/04_cat.sql`? Rode de novo no SQL Editor. Mudou `supabase/functions/cat/index.ts`?
+Cole de novo em **Edge Functions → cat → Code** e clique em **Deploy**.
+
+O backup semanal inclui as tabelas da CAT, mas não os arquivos dos atestados (eles ficam no Storage).

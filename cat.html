@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>APRFlow · CAT</title>
+<link rel="icon" href="assets/img/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts/fontes.css">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div class="shell">
+  <header class="top"><div class="in g">
+    <a class="brand" href="app.html" style="text-decoration:none;color:inherit"><b>APRFlow</b><span>Análise de Riscos · Permissão de Trabalho</span></a>
+    <div class="sp"></div>
+    <nav class="mnav" aria-label="Menu principal">
+      <a class="tlink" href="app.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Documentos</span></a>
+      <a class="tlink on" href="cat.html" id="lnkCat" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M12 11v6M9 14h6"/></svg><span>CAT</span><b class="nbadge" id="catNovas" hidden></b></a>
+      <a class="tlink" href="admin.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span id="lnkAdminT">Administração</span></a>
+    </nav>
+    <div class="who"><span class="av" id="whoIni" aria-hidden="true"></span><div><b id="whoNome">…</b><span id="whoInfo"></span></div></div>
+    <button class="tbtn sair" id="bSair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Sair</span></button>
+  </div></header>
+
+  <div class="scroll">
+    <main class="g" style="padding-block:20px 40px"><div class="wrap">
+
+      <!-- Lista -->
+      <section id="vLista">
+        <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+          <h2 style="margin:0;flex:1">Solicitações de CAT</h2>
+          <a class="btn" href="https://cat.aprflow.com.br" target="_blank" rel="noopener">Abrir o formulário dos clientes</a>
+        </div>
+        <p class="hint">Dados enviados pelos clientes em cat.aprflow.com.br. Só o administrador vê esta página.</p>
+        <div class="toolbar">
+          <input type="text" class="grow" id="busca" placeholder="Buscar por protocolo, empresa, CNPJ ou acidentado" aria-label="Buscar solicitações">
+          <div class="filters" id="filtros" role="group" aria-label="Filtrar por situação"></div>
+        </div>
+        <div id="lista"><div class="empty">Carregando…</div></div>
+      </section>
+
+      <!-- Ficha -->
+      <section id="vFicha" hidden>
+        <div class="cat-top">
+          <a class="btn ghost" href="#" id="bVoltar">← Voltar à lista</a>
+          <div class="sp"></div>
+          <button class="btn bad-o" type="button" id="bExcluir">Excluir</button>
+        </div>
+        <div id="ficha"></div>
+      </section>
+
+    </div></main>
+  </div>
+</div>
+
+<!-- Visualizar atestado -->
+<div class="modal" id="imgDlg" hidden>
+  <div class="card cat-img" role="dialog" aria-modal="true" aria-labelledby="imgT">
+    <div style="display:flex;align-items:center;gap:10px"><h3 id="imgT" style="margin:0;flex:1">Atestado</h3><button class="btn" type="button" id="imgBaixar">Baixar</button><button class="btn" type="button" id="imgFechar">Fechar</button></div>
+    <div class="cat-imgbox"><img id="imgEl" alt="Atestado médico"></div>
+  </div>
+</div>
+
+<!-- Excluir -->
+<div class="modal" id="delDlg" hidden>
+  <form class="card" id="fDel" role="alertdialog" aria-modal="true" aria-labelledby="delT" novalidate>
+    <h2 id="delT" style="margin:0">Excluir definitivamente?</h2>
+    <p id="delTxt" style="margin:0"></p>
+    <label class="fld"><span>Digite EXCLUIR para confirmar</span><input type="text" id="delConf" autocomplete="off" autocapitalize="characters"></label>
+    <div class="msg bad" id="delErro" hidden></div>
+    <div class="acts">
+      <button class="btn" type="button" id="delCancelar">Cancelar</button>
+      <button class="btn bad" type="submit" id="delOk">Excluir definitivamente</button>
+    </div>
+  </form>
+</div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/cat.js"></script>
+</body>
+</html>
