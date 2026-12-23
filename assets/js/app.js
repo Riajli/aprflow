@@ -18,7 +18,7 @@
   el('whoIni').textContent = API.iniciais(U.nome);
 
   /* Menu CAT: só para o administrador, com o número de solicitações novas */
-  if(U.perfil === 'admin'){ el('lnkCat').hidden = false; API.call('cat_novas').then(n => { el('catNovas').textContent = n; el('catNovas').hidden = !n; }).catch(() => {}); }
+  if(U.perfil === 'admin'){ el('lnkCat').hidden = false; el('lnkOrc').hidden = false; API.call('cat_novas').then(n => { el('catNovas').textContent = n; el('catNovas').hidden = !n; }).catch(() => {}); }
   el('bNovo').hidden = !API.pode(U, 'editar');
   el('bDuplicar').hidden = !API.pode(U, 'editar');
   el('bSair').addEventListener('click', async () => { if(Editor.temPendente()) await Editor.salvarAgora(); API.sair(); });

@@ -709,3 +709,13 @@ ul.det li+li{margin-top:2px}
 .cat-imgbox{overflow:auto;background:var(--surface-2);border-radius:8px;min-height:200px;display:grid;place-items:center}
 .cat-imgbox img{max-width:100%;display:block}
 @media (max-width:400px){ .mnav:has(#lnkCat:not([hidden])) .tlink svg{display:none} }
+
+/* Menu com quatro itens (administrador): linha própria no tablet, dois por linha no celular */
+@media (max-width:1100px){
+  .mnav:has(#lnkOrc:not([hidden])){order:10;flex-basis:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .mnav:has(#lnkOrc:not([hidden])) .tlink{justify-content:center}
+  .mnav:has(#lnkOrc:not([hidden])) .tlink:not(.on){background:color-mix(in srgb,var(--brand-ink) 12%,transparent)}
+  .top .in:has(#lnkOrc:not([hidden])){flex-wrap:wrap;row-gap:8px}
+}
+@media (max-width:640px){ .mnav:has(#lnkOrc:not([hidden])){grid-template-columns:1fr 1fr} }
+@media (min-width:1101px) and (max-width:1300px){ .top .in:has(#lnkOrc:not([hidden])) .brand span{display:none} }

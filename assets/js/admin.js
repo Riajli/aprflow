@@ -43,7 +43,7 @@
   el('whoIni').textContent = API.iniciais(U.nome);
 
   /* Menu CAT: só para o administrador, com o número de solicitações novas */
-  if(U.perfil === 'admin'){ el('lnkCat').hidden = false; API.call('cat_novas').then(n => { el('catNovas').textContent = n; el('catNovas').hidden = !n; }).catch(() => {}); }
+  if(U.perfil === 'admin'){ el('lnkCat').hidden = false; el('lnkOrc').hidden = false; API.call('cat_novas').then(n => { el('catNovas').textContent = n; el('catNovas').hidden = !n; }).catch(() => {}); }
 
   const podeUsuarios = API.pode(U, 'usuarios'), podeClientes = API.pode(U, 'clientes');
   if(!podeUsuarios) el('lnkAdminT').textContent = 'Minha conta';
