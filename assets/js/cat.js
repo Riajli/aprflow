@@ -19,9 +19,7 @@
   try { U = await API.exigirLogin(); } catch(e){ el('lista').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; return; }
   if(!U) return;
   if(U.perfil !== 'admin'){ location.replace('app.html'); return; }
-  el('whoNome').textContent = U.nome;
-  el('whoInfo').textContent = API.PERFIS[U.perfil];
-  el('whoIni').textContent = API.iniciais(U.nome);
+  API.menu(U);   /* nome, perfil e itens do menu (menu.js) */
   el('bSair').addEventListener('click', () => API.sair());
 
   /* Função de servidor "cat" (atestado e exclusão) */
@@ -43,7 +41,7 @@
   }
 
   async function contarNovas(){
-    try { const n = await API.call('cat_novas'); el('catNovas').textContent = n; el('catNovas').hidden = !n; } catch(e){}
+    await API.menuNovas();
   }
 
   /* ---------- Lista ---------- */

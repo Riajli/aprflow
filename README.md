@@ -21,6 +21,7 @@ aprflow/
 │   └── js/
 │       ├── config.js     URL e chave pública do Supabase  ← preencher
 │       ├── api.js        Conexão com o banco (funções RPC)
+│       ├── menu.js       Menu do cabeçalho (nome, itens por perfil, CATs novas)
 │       ├── editor.js     Abas, regras, assinaturas e documento
 │       ├── pdf.js        PDF do documento (texto, cabeçalho, rodapé, marca d'água)
 │       ├── assinatura.js Recorte das assinaturas

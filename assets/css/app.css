@@ -276,8 +276,6 @@ a.btn{text-decoration:none;color:inherit}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* ---------- Componentes do sistema ---------- */
-.top a.tlink{color:var(--brand-ink);text-decoration:none;font:600 14px/1 var(--f-display);letter-spacing:.04em;padding:7px 10px;border-radius:6px}
-.top a.tlink:hover,.top a.tlink.on{background:color-mix(in srgb,var(--brand-ink) 14%,transparent)}
 .who{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font-size:13px}
 .who b{font:600 14px/1.2 var(--f-display)}
 .who span{opacity:.8}
@@ -370,7 +368,6 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .shell{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
 .scroll{overflow:auto;min-height:0}
 #vEdit.app{height:auto;min-height:0;grid-template-columns:minmax(0,1fr)}
-@media (max-width:640px){ .who{display:none} .top nav .tlink{padding:7px 6px} }
 
 /* Assinaturas no documento: centralizadas e do tamanho da caixa */
 .sheet td.sigtd{text-align:center;vertical-align:middle;height:22mm;padding:3px 6px}
@@ -552,31 +549,49 @@ ul.det.w{color:var(--warn)}
 ul.det li+li{margin-top:2px}
 .side .valid{margin-top:4px}
 
-/* Cabeçalho: menu com ícones, usuário e Sair */
-.mnav{display:flex;gap:6px}
-.top a.tlink{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:99px;font-size:14.5px}
-.top a.tlink svg{width:18px;height:18px;flex:none}
-.top a.tlink.on{background:var(--brand-ink);color:var(--brand)}
-.top a.tlink:not(.on):hover{background:color-mix(in srgb,var(--brand-ink) 16%,transparent)}
-.who{flex-direction:row;align-items:center;gap:8px;text-align:right}
-.who>div{display:flex;flex-direction:column;align-items:flex-end}
-.av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--brand-ink) 20%,transparent);border:1.5px solid color-mix(in srgb,var(--brand-ink) 55%,transparent);font:700 13px/1 var(--f-display);letter-spacing:.04em}
-.tbtn.sair{display:inline-flex;align-items:center;gap:6px;background:var(--bad);border-color:var(--bad);color:#fff;padding:8px 12px;font-size:14px}
-.tbtn.sair:hover{background:#a52e24}
-.tbtn.sair svg{width:17px;height:17px}
+/* Cabeçalho com menu (páginas internas): itens de largura fixa ao lado da marca.
+   A posição não depende do nome do usuário nem do número de CATs novas. */
+.top.menu{view-transition-name:cabecalho}
+.top.menu .in{flex-wrap:nowrap;align-items:stretch;gap:0;padding-block:0;height:60px}
+.menu .brand{flex:none;width:240px;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;color:inherit;text-decoration:none}
+.menu .brand span{display:block;font-size:10.5px;letter-spacing:.07em;white-space:nowrap}
+.mnav{display:grid;grid-auto-flow:column;grid-auto-columns:136px}
+.menu .tlink{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--brand-ink);text-decoration:none;font:600 15px/1 var(--f-display);letter-spacing:.02em;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.menu .tlink>*{opacity:.78;transition:opacity .15s}
+.menu .tlink:hover{background:color-mix(in srgb,var(--brand-ink) 7%,transparent)}
+.menu .tlink:hover>*,.menu .tlink.on>*{opacity:1}
+.menu .tlink.on::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:4px;border-radius:4px 4px 0 0;background:var(--brand-ink);view-transition-name:menu-marca}
+.menu .tlink:focus-visible,.menu .sair:focus-visible{outline:2px solid var(--brand-ink);outline-offset:-3px}
+.menu .mi{position:relative;display:grid}
+.menu .mi svg{width:19px;height:19px}
+.menu .ct{display:none}
+.menu .nbadge{position:absolute;top:-8px;left:11px;min-width:16px;height:16px;margin:0;padding:0 4px;border-radius:8px;font:700 10.5px/16px var(--f-body)}
+.menu .who{margin-left:auto;padding-left:12px;min-width:0;flex-direction:row;align-items:center;gap:9px;text-align:left}
+.menu .who>div{display:flex;flex-direction:column;min-width:0;max-width:210px}
+.menu .who>div>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu .who>div span{font-size:12px}
+.av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--brand-ink) 18%,transparent);font:700 13px/1 var(--f-display);letter-spacing:.04em}
+.menu .sair{flex:none;align-self:center;display:inline-flex;align-items:center;gap:6px;height:36px;margin-left:12px;padding:0 11px;font-size:14px}
+.menu .sair svg{width:17px;height:17px}
+.menu .sair:hover{background:var(--bad);border-color:var(--bad)}
+@media (max-width:1180px){ .menu .who>div,.menu .sair span{display:none} }
+@media (max-width:900px){ .menu .brand{width:104px} .menu .brand span{display:none} .mnav{grid-auto-columns:128px} }
+@media (max-width:720px){
+  .top.menu .in{flex-wrap:wrap;height:auto}
+  .menu .brand{width:auto;flex:1;height:54px} .menu .brand span{display:block}
+  .menu .who,.menu .sair{height:36px;margin-block:9px}
+  .mnav{order:9;flex:0 0 calc(100% + 16px);margin-inline:-8px;grid-auto-columns:minmax(0,1fr)}
+  .menu .tlink{flex-direction:column;gap:5px;height:54px;font-size:13px;letter-spacing:0}
+  .menu .lg{display:none} .menu .ct{display:inline}
+}
+@media (max-width:350px){ .menu .brand span{display:none} }
+/* Troca de página: o cabeçalho fica parado e só o conteúdo muda */
+@view-transition{navigation:auto}
+::view-transition-group(*){animation-duration:.16s}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
+@media (prefers-reduced-motion:reduce){ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important} }
 .btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 .btn.bad-t{color:var(--bad);border-color:var(--bad);margin-right:auto}
-@media (max-width:640px){
-  .top .in{row-gap:8px}
-  .who{display:flex} .who>div{display:none}
-  .mnav{order:10;flex-basis:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .mnav:has(#lnkCat:not([hidden])){grid-template-columns:1fr 1fr 1fr}
-  .mnav:has(#lnkCat:not([hidden])) .tlink{padding-inline:4px}
-  .top nav .tlink{justify-content:center;padding:10px 8px}
-  .top a.tlink:not(.on){background:color-mix(in srgb,var(--brand-ink) 12%,transparent)}
-  .tbtn.sair span{display:none}
-  .tbtn.sair{padding:8px 10px}
-}
 
 /* Janela de aviso / matriz: cabe na tela, com botão fechar sempre visível */
 .modal .card.dlg{max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
@@ -708,14 +723,3 @@ ul.det li+li{margin-top:2px}
 .cat-img{width:min(100%,980px)!important;max-height:92vh;grid-template-rows:auto minmax(0,1fr)}
 .cat-imgbox{overflow:auto;background:var(--surface-2);border-radius:8px;min-height:200px;display:grid;place-items:center}
 .cat-imgbox img{max-width:100%;display:block}
-@media (max-width:400px){ .mnav:has(#lnkCat:not([hidden])) .tlink svg{display:none} }
-
-/* Menu com quatro itens (administrador): linha própria no tablet, dois por linha no celular */
-@media (max-width:1100px){
-  .mnav:has(#lnkOrc:not([hidden])){order:10;flex-basis:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  .mnav:has(#lnkOrc:not([hidden])) .tlink{justify-content:center}
-  .mnav:has(#lnkOrc:not([hidden])) .tlink:not(.on){background:color-mix(in srgb,var(--brand-ink) 12%,transparent)}
-  .top .in:has(#lnkOrc:not([hidden])){flex-wrap:wrap;row-gap:8px}
-}
-@media (max-width:640px){ .mnav:has(#lnkOrc:not([hidden])){grid-template-columns:1fr 1fr} }
-@media (min-width:1101px) and (max-width:1300px){ .top .in:has(#lnkOrc:not([hidden])) .brand span{display:none} }

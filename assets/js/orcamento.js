@@ -113,9 +113,8 @@ if(window.API)(async function(){
   try{
     U=await API.exigirLogin(); if(!U)return;
     if(U.perfil!=='admin'){location.replace('app.html');return}
-    el('whoNome').textContent=U.nome; el('whoInfo').textContent=API.PERFIS[U.perfil]; el('whoIni').textContent=API.iniciais(U.nome);
+    API.menu(U); API.menuNovas();
     el('bSair').addEventListener('click',()=>API.sair());
-    API.call('cat_novas').then(n=>{el('catNovas').textContent=n;el('catNovas').hidden=!n}).catch(()=>{});
     D=await API.call('orc_catalogo');
     if(!D.empresas.length)throw new Error('Nenhuma empresa cadastrada. Rode o arquivo de dados do orçamento no Supabase.');
   }catch(e){

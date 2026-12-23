@@ -37,16 +37,11 @@
   let U;
   try { U = await API.exigirLogin(); } catch(e){ document.querySelector('main').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; return; }
   if(!U) return;
-  el('whoNome').textContent = U.nome;
-  el('whoInfo').textContent = API.PERFIS[U.perfil] + (U.cliente_nome ? ' · ' + U.cliente_nome : '');
+  API.menu(U);   /* nome, perfil e itens do menu (menu.js) */
+  if(U.perfil === 'admin') API.menuNovas();
   el('bSair').addEventListener('click', () => API.sair());
-  el('whoIni').textContent = API.iniciais(U.nome);
-
-  /* Menu CAT: só para o administrador, com o número de solicitações novas */
-  if(U.perfil === 'admin'){ el('lnkCat').hidden = false; el('lnkOrc').hidden = false; API.call('cat_novas').then(n => { el('catNovas').textContent = n; el('catNovas').hidden = !n; }).catch(() => {}); }
 
   const podeUsuarios = API.pode(U, 'usuarios'), podeClientes = API.pode(U, 'clientes');
-  if(!podeUsuarios) el('lnkAdminT').textContent = 'Minha conta';
   el('tUsuarios').hidden = !podeUsuarios;
   const gestor = U.perfil === 'gestor';
   el('tClientes').hidden = !(podeClientes || gestor);

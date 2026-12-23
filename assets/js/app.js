@@ -12,13 +12,8 @@
   catch(e){ el('lista').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; return; }
   if(!U) return;
 
-  el('whoNome').textContent = U.nome;
-  el('whoInfo').textContent = API.PERFIS[U.perfil] + (U.cliente_nome ? ' · ' + U.cliente_nome : '');
-  if(!API.pode(U, 'usuarios')){ el('lnkAdminT').textContent = 'Minha conta'; el('lnkAdmin').href = 'admin.html#senha'; }
-  el('whoIni').textContent = API.iniciais(U.nome);
-
-  /* Menu CAT: só para o administrador, com o número de solicitações novas */
-  if(U.perfil === 'admin'){ el('lnkCat').hidden = false; el('lnkOrc').hidden = false; API.call('cat_novas').then(n => { el('catNovas').textContent = n; el('catNovas').hidden = !n; }).catch(() => {}); }
+  API.menu(U);   /* nome, perfil e itens do menu (menu.js) */
+  if(U.perfil === 'admin') API.menuNovas();
   el('bNovo').hidden = !API.pode(U, 'editar');
   el('bDuplicar').hidden = !API.pode(U, 'editar');
   el('bSair').addEventListener('click', async () => { if(Editor.temPendente()) await Editor.salvarAgora(); API.sair(); });
