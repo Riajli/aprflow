@@ -11,10 +11,12 @@ aprflow/
 ├── app.html              Lista de documentos e editor da APR / PT
 ├── admin.html            Usuários, clientes e troca de senha
 ├── cat.html              Painel CAT: solicitações do formulário cat.aprflow.com.br (só administrador)
+├── orcamento.html        Orçamento em PDF: nada é gravado, só o catálogo de produtos (só administrador)
 ├── verificar.html        Página pública aberta pelo QR code do documento
 ├── CNAME                 Domínio aprflow.com.br
 ├── assets/
 │   ├── css/app.css       Visual do sistema
+│   ├── css/orcamento.css Visual da página de Orçamento
 │   ├── img/icone.svg     Ícone da aba do navegador
 │   └── js/
 │       ├── config.js     URL e chave pública do Supabase  ← preencher
@@ -24,12 +26,15 @@ aprflow/
 │       ├── assinatura.js Recorte das assinaturas
 │       ├── app.js        Lista e navegação
 │       ├── cat.js        Painel CAT
+│       ├── orcamento.js  Página de Orçamento
+│       ├── orcamento-pdf.js  PDF do orçamento
 │       └── admin.js      Administração
 ├── sql/
 │   ├── 01_estrutura.sql  Tabelas (rodar uma vez)
 │   ├── 02_funcoes.sql    Funções e regras (rodar de novo a cada atualização)
 │   ├── 03_primeiro_acesso.sql  Cria o administrador inicial (uma vez)
-│   └── 04_cat.sql        Formulário de CAT: tabelas, bucket e funções (rodar de novo a cada atualização)
+│   ├── 04_cat.sql        Formulário de CAT: tabelas, bucket e funções (rodar de novo a cada atualização)
+│   └── 05_orcamento.sql  Orçamento: tabelas e funções (rodar de novo a cada atualização, depois do 02)
 ├── supabase/functions/cat/index.ts  Função de servidor do formulário de CAT (colar no Supabase)
 └── .github/workflows/
     ├── manter-ativo.yml  Ping diário para o Supabase gratuito não pausar
