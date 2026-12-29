@@ -39,11 +39,13 @@
   if(!U) return;
   API.menu(U);   /* nome, perfil e itens do menu (menu.js) */
   if(U.perfil === 'admin') API.menuNovas();
-  el('bSair').addEventListener('click', () => API.sair());
+  ['bSair','bSair2'].forEach(b => el(b).addEventListener('click', () => API.sair()));
+  el('ctNome').textContent = U.nome; el('ctInfo').textContent = API.PERFIS[U.perfil] + (U.cliente_nome ? ', ' + U.cliente_nome : '');
 
   const podeUsuarios = API.pode(U, 'usuarios'), podeClientes = API.pode(U, 'clientes');
   el('tUsuarios').hidden = !podeUsuarios;
   const gestor = U.perfil === 'gestor';
+  if(!podeUsuarios){ el('admH').textContent = 'Minha conta'; document.title = 'APRFlow · Minha conta'; }
   el('tClientes').hidden = !(podeClientes || gestor);
   if(gestor) el('tClientes').textContent = 'Minha empresa';
 
@@ -63,8 +65,11 @@
   let clientes = [];
   const perfisPermitidos = U.perfil === 'admin' ? Object.keys(API.PERFIS) : Object.keys(API.PERFIS).filter(p => p !== 'admin');
   el('uPerfil').innerHTML = perfisPermitidos.map(p => `<option value="${p}">${API.PERFIS[p]}</option>`).join('');
-  el('perfisAjuda').innerHTML = `<b>Perfis:</b> Gestor cadastra usuários e faz tudo na empresa · Técnico elabora a APR e também pode liberar a PT · Liberador confere e libera a PT, sem alterar a APR · Consulta só visualiza.${U.perfil==='admin'?' Administrador da plataforma vê todas as empresas.':''}`;
+  const AJUDA = { admin:'Vê todas as empresas e cadastra clientes e usuários.', gestor:'Cadastra usuários e faz tudo na empresa.', tecnico:'Elabora a APR e também pode liberar a PT.', liberador:'Confere e libera a PT, sem alterar a APR.', consulta:'Só visualiza.' };
+  /* linha em edição destacada na lista */
+  const marcar = (lista, id) => el(lista).querySelectorAll('tr[data-id]').forEach(r => r.classList.toggle('on', r.dataset.id === id));
   function ajustarCliente(){
+    el('perfisAjuda').textContent = AJUDA[el('uPerfil').value] || '';
     el('uClienteF').hidden = U.perfil !== 'admin' || el('uPerfil').value === 'admin';
     const reg = API.exigeRegistro(el('uPerfil').value); el('uRtF').hidden = !reg; el('uRnF').hidden = !reg;
   }
@@ -75,7 +80,7 @@
     el('uId').value=''; el('uNome').value=''; el('uEmail').value=''; el('uSenha').value='';
     el('uCpf').value=''; el('uFuncao').value=''; el('uRegTipo').value='MTE'; el('uRegNum').value=''; el('uCpf').classList.remove('invalid'); el('uCpfErr').hidden=true;
     el('uPerfil').value='tecnico'; el('uAtivo').checked=true; el('uErro').hidden=true;
-    el('uTitulo').textContent='Novo usuário'; el('uSenhaL').innerHTML='Senha inicial <b class="rq">*</b>';
+    el('uTitulo').textContent='Novo usuário'; marcar('uLista', ''); el('uSenhaL').innerHTML='Senha inicial <b class="rq">*</b>';
     if(clientes.length) el('uCliente').value = clientes[0].id;
     ajustarCliente();
   }
@@ -87,11 +92,11 @@
         el('uCliente').innerHTML = clientes.map(c => `<option value="${c.id}">${esc(c.nome)}${c.ativo?'':' (inativo)'}</option>`).join('');
       }
       usuarios = await API.call('listar_usuarios');
-      el('uLista').innerHTML = usuarios.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nome</th><th>Perfil</th>${U.perfil==='admin'?'<th>Cliente</th>':''}<th>Situação</th><th>Último acesso</th></tr></thead><tbody>
-        ${usuarios.map(x => `<tr data-id="${x.id}" tabindex="0"><td><b>${esc(x.nome)}</b><div class="muted">${esc(x.email)}${x.funcao?' · '+esc(x.funcao):''}</div>${x.pendente&&x.pendente.length?'<div class="muted" style="color:var(--warn)">Cadastro incompleto: '+esc(x.pendente.map(k=>({cpf:'CPF',funcao:'função',registro:'registro'}[k])).join(', '))+'</div>':''}</td>
-          <td><span class="pill-perfil">${API.PERFIS[x.perfil]}</span></td>${U.perfil==='admin'?`<td class="muted">${esc(x.cliente_nome||'—')}</td>`:''}
-          <td><span class="st ${x.ativo?'liberada':'cancelada'}">${x.ativo?'Ativo':'Inativo'}</span></td><td class="muted">${fmtDH(x.ultimo_acesso)}</td></tr>`).join('')}
-        </tbody></table></div>` : '<div class="empty">Nenhum usuário cadastrado.</div>';
+      el('uLista').innerHTML = usuarios.length ? `<table class="tbl adm-t"><thead><tr><th style="width:42%">Nome</th><th>Perfil${U.perfil==='admin'?' e cliente':''}</th><th>Último acesso</th><th>Situação</th></tr></thead><tbody>
+        ${usuarios.map(x => `<tr data-id="${x.id}" tabindex="0"><td class="c-serv"><b class="s1">${esc(x.nome)}</b><span class="s2" style="overflow-wrap:anywhere">${esc(x.email)}</span>${x.funcao?`<span class="s2">${esc(x.funcao)}</span>`:''}${x.pendente&&x.pendente.length?'<span class="s2" style="color:var(--warn)">Cadastro incompleto: '+esc(x.pendente.map(k=>({cpf:'CPF',funcao:'função',registro:'registro'}[k])).join(', '))+'</span>':''}</td>
+          <td class="c-local">${API.PERFIS[x.perfil]}${U.perfil==='admin'?`<span class="s2">${esc(x.cliente_nome||'Todas as empresas')}</span>`:''}</td>
+          <td class="c-dt">${x.ultimo_acesso?fmtDH(x.ultimo_acesso):'nunca entrou'}</td><td class="c-st"><span class="sit ${x.ativo?'':'off'}">${x.ativo?'Ativo':'Inativo'}</span></td></tr>`).join('')}
+        </tbody></table>` : '<div class="empty">Nenhum usuário cadastrado.</div>';
       if(!el('uId').value) limparUsuario();
     } catch(e){ el('uLista').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; }
   }
@@ -103,7 +108,7 @@
     el('uPerfil').value=x.perfil; el('uAtivo').checked=x.ativo; if(x.cliente_id) el('uCliente').value=x.cliente_id;
     el('uCpf').value=x.cpf||''; el('uFuncao').value=x.funcao||''; el('uRegTipo').value=x.reg_tipo==='CREA'?'CREA':'MTE'; el('uRegNum').value=x.reg_num||'';
     el('uCpf').classList.remove('invalid'); el('uCpfErr').hidden=true;
-    el('uTitulo').textContent='Editar usuário'; el('uSenhaL').textContent='Nova senha (deixe em branco para manter)'; el('uErro').hidden=true;
+    el('uTitulo').textContent=x.nome; marcar('uLista', x.id); el('uSenhaL').textContent='Nova senha (deixe em branco para manter)'; el('uErro').hidden=true;
     ajustarCliente(); el('uNome').focus();
   });
   el('uNovo').addEventListener('click', () => { limparUsuario(); el('uNome').focus(); });
@@ -128,10 +133,10 @@
 
   /* ---------- Clientes ---------- */
   let listaClientes = [];
-  function limparCliente(){ el('cId').value=''; el('cNome').value=''; el('cCnpj').value=''; el('cAtivo').checked=true; el('cErro').hidden=true; el('cCnpjErr').hidden=true; el('cTitulo').textContent='Novo cliente'; escreverEndereco({}); el('cCodigo').value=''; escreverTels([],true); }
+  function limparCliente(){ el('cId').value=''; el('cNome').value=''; el('cCnpj').value=''; el('cAtivo').checked=true; el('cErro').hidden=true; el('cCnpjErr').hidden=true; el('cTitulo').textContent='Novo cliente'; marcar('cLista', ''); escreverEndereco({}); el('cCodigo').value=''; escreverTels([],true); }
   /* Telefones de emergência do cadastro */
   function linhaTel(t){ const d=document.createElement('div'); d.className='tel';
-    d.innerHTML=`<label class="fld"><span>Serviço / contato</span><input type="text" data-ts maxlength="80" value="${esc(t.s||'')}" placeholder="Ex.: SAMU"></label><label class="fld"><span>Telefone</span><input type="tel" data-tt maxlength="30" inputmode="tel" value="${esc(t.t||'')}" placeholder="Ex.: 192"></label><button type="button" class="btn ghost" style="align-self:end" aria-label="Remover telefone">✕</button>`;
+    d.innerHTML=`<label class="fld"><span>Serviço / contato</span><input type="text" data-ts maxlength="80" value="${esc(t.s||'')}" placeholder="Ex.: SAMU"></label><label class="fld"><span>Telefone</span><input type="tel" data-tt maxlength="30" inputmode="tel" value="${esc(t.t||'')}" placeholder="Ex.: 192"></label><button type="button" class="ibtn" style="align-self:end" title="Remover telefone" aria-label="Remover telefone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
     d.querySelector('button').addEventListener('click', () => d.remove()); return d; }
   function escreverTels(L,padrao){ const b=el('cTels'); b.innerHTML=''; (L&&L.length?L:padrao?[{s:'SAMU',t:'192'},{s:'Bombeiros',t:'193'},{s:'Polícia Militar',t:'190'}]:[]).forEach(t=>b.appendChild(linhaTel(t))); }
   function lerTels(){ return [...el('cTels').querySelectorAll('.tel')].map(d=>({s:d.querySelector('[data-ts]').value.trim(), t:d.querySelector('[data-tt]').value.trim()})).filter(t=>t.s||t.t); }
@@ -139,7 +144,7 @@
   function abrirCliente(c){
     el('cId').value=c.id; el('cNome').value=c.nome; el('cCnpj').value=c.cnpj||''; el('cAtivo').checked=c.ativo; escreverEndereco(c.endereco);
     el('cCodigo').value=c.codigo_form||''; escreverTels(c.telefones||[]);
-    el('cTitulo').textContent = gestor ? 'Dados da empresa' : 'Editar cliente'; el('cErro').hidden=true;
+    el('cTitulo').textContent = gestor ? 'Dados da empresa' : c.nome; el('cErro').hidden=true; marcar('cLista', c.id);
   }
   if(gestor){
     /* gestor altera só os telefones de emergência e o código do formulário */
@@ -151,10 +156,10 @@
   async function carregarClientes(){
     try {
       listaClientes = await API.call('listar_clientes');
-      el('cLista').innerHTML = listaClientes.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Cliente</th><th>Usuários</th><th>Documentos</th><th>Situação</th></tr></thead><tbody>
-        ${listaClientes.map(c => `<tr data-id="${c.id}" tabindex="0"><td><b>${esc(c.nome)}</b><div class="muted">${esc(c.cnpj||'Sem CNPJ')}${cidadeUf(c.endereco)?' · '+esc(cidadeUf(c.endereco)):''}</div></td>
-          <td>${c.usuarios}</td><td>${c.documentos}</td><td><span class="st ${c.ativo?'liberada':'cancelada'}">${c.ativo?'Ativo':'Inativo'}</span></td></tr>`).join('')}
-        </tbody></table></div>` : '<div class="empty">Nenhum cliente cadastrado. Cadastre o primeiro ao lado.</div>';
+      el('cLista').innerHTML = listaClientes.length ? `<table class="tbl adm-t"><thead><tr><th style="width:52%">Cliente</th><th>Usuários</th><th>Documentos</th><th>Situação</th></tr></thead><tbody>
+        ${listaClientes.map(c => `<tr data-id="${c.id}" tabindex="0"><td class="c-serv"><b class="s1">${esc(c.nome)}</b><span class="s2">${esc(c.cnpj||'Sem CNPJ')}${cidadeUf(c.endereco)?', '+esc(cidadeUf(c.endereco)):''}</span></td>
+          <td class="c-n" data-r="usuários">${c.usuarios}</td><td class="c-n" data-r="documentos">${c.documentos}</td><td class="c-st"><span class="sit ${c.ativo?'':'off'}">${c.ativo?'Ativo':'Inativo'}</span></td></tr>`).join('')}
+        </tbody></table>` : '<div class="empty">Nenhum cliente cadastrado. Cadastre o primeiro no formulário.</div>';
       if(gestor && listaClientes[0]) abrirCliente(listaClientes[0]);
     } catch(e){ el('cLista').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; }
   }
@@ -176,6 +181,8 @@
       API.toast(gestor ? 'Dados da empresa salvos.' : 'Cliente salvo.'); if(!gestor) limparCliente(); carregarClientes();
     } catch(err){ el('cErro').textContent = err.message; el('cErro').hidden = false; }
   });
+
+  ['uLista','cLista'].forEach(l => el(l).addEventListener('keydown', e => { const r = e.target.closest('tr[data-id]'); if(r && e.key === 'Enter') r.click(); }));
 
   /* ---------- Minha senha ---------- */
   el('fSenha').addEventListener('submit', async e => {

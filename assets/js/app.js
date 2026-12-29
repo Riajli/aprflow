@@ -23,7 +23,7 @@
   const sel = new Set();
   const podeLixeira = ['admin','gestor'].includes(U.perfil);
   el('bLixeira').hidden = !podeLixeira;
-  el('filtros').innerHTML = Object.entries(ST).map(([k,v]) => `<button type="button" data-f="${k}" aria-pressed="${k===''}">${v}</button>`).join('');
+  el('filtros').innerHTML = Object.entries(ST).map(([k,v]) => `<button type="button" data-f="${k}" aria-pressed="${k===''}">${v} <span data-n="${k || 'total'}"></span></button>`).join('');
   el('filtros').addEventListener('click', e => {
     const b = e.target.closest('[data-f]'); if(!b) return;
     filtro = b.dataset.f;
@@ -34,7 +34,7 @@
   el('bLixeira').addEventListener('click', () => {
     lixeira = !lixeira; sel.clear();
     el('bLixeira').setAttribute('aria-pressed', String(lixeira));
-    el('bLixeira').textContent = lixeira ? '← Voltar aos documentos' : 'Lixeira';
+    el('bLixeira').textContent = lixeira ? 'Voltar aos documentos' : 'Lixeira';
     el('lixInfo').hidden = !lixeira; el('bNovo').hidden = lixeira || !API.pode(U, 'editar');
     carregar();
   });
@@ -61,30 +61,57 @@
     if(todos){ const vis = docs.length; todos.checked = vis > 0 && docs.every(d => sel.has(d.id)); todos.indeterminate = n > 0 && !todos.checked; }
   }
 
+  /* Datas da lista, no horário de Brasília */
+  const dia = s => fmtDH(s).slice(0, 10), hora = s => fmtDH(s).slice(11);
+  const ontem = () => dia(new Date(Date.now() - 864e5));
+  const grupo = s => dia(s) === dia(new Date()) ? 'Hoje' : dia(s) === ontem() ? 'Ontem' : 'Antes';
+  const curta = s => { const g = grupo(s), a = dia(new Date()).slice(6); return g !== 'Antes' ? hora(s) : dia(s).slice(6) === a ? `${dia(s).slice(0, 5)}, ${hora(s)}` : `${dia(s)}, ${hora(s)}`; };
+  /* Segunda linha da situação. O motivo da suspensão e o serviço concluído dependem do sql/06 (sem ele, a linha só não aparece) */
+  function detalhe(d, s){
+    let x = '';
+    const f = d.validade_fim, quando = f ? (dia(f) === dia(new Date()) ? '' : `${dia(f).slice(0, 5)} às `) + hora(f) : '';
+    if(s === 'liberada' && f){ const m = Math.max(0, Math.floor((new Date(f) - new Date()) / 6e4)), h = Math.floor(m / 60); x = `até ${quando}, ${h ? `faltam ${h}h ${pad(m % 60)}min` : `faltam ${m} min`}`; }
+    else if(s === 'vencida') x = f ? `desde ${quando}` : '';
+    else if(s === 'suspensa') x = d.susp_motivo || '';
+    else if(s === 'rascunho') x = d.elab_assinado ? 'pronto para liberar' : 'em preenchimento';
+    else if(s === 'encerrada') x = { concluido:'serviço concluído', nao:'serviço não concluído' }[d.enc_situacao] || '';
+    return x ? `<small>${esc(x)}</small>` : '';
+  }
+  /* Quantidade em cada filtro (sql/06). Sem a função no banco, os filtros aparecem sem número */
+  let semContagem = false;
+  async function contar(){
+    if(semContagem || lixeira){ el('filtros').querySelectorAll('[data-n]').forEach(x => x.textContent = ''); return; }
+    try { const c = await API.call('contar_documentos', { p_busca: busca || null }); el('filtros').querySelectorAll('[data-n]').forEach(x => x.textContent = c[x.dataset.n] ?? ''); }
+    catch(e){ semContagem = /PGRST202/.test(e.code) || /contar_documentos/.test(e.message); }
+  }
+
   async function carregar(){
+    contar();
     try {
       docs = await API.call('listar_documentos', { p_status: filtro || null, p_busca: busca || null, p_lixeira: lixeira });
       [...sel].forEach(id => { if(!docs.some(d => d.id === id)) sel.delete(id); });
       if(!docs.length){
-        el('lista').innerHTML = `<div class="empty">${lixeira ? 'A lixeira está vazia.' : filtro || busca ? 'Nenhum documento encontrado com esses filtros.' : API.pode(U,'editar') ? 'Nenhum documento ainda. Use “+ Nova APR / PT” para criar o primeiro.' : 'Nenhum documento ainda.'}</div>`;
+        el('lista').innerHTML = `<div class="empty">${lixeira ? 'A lixeira está vazia.' : filtro || busca ? 'Nenhum documento encontrado com esses filtros.' : API.pode(U,'editar') ? 'Nenhum documento ainda. Use “Nova APR / PT” para criar o primeiro.' : 'Nenhum documento ainda.'}</div>`;
         atualizarSelecao(); return;
       }
       const admin = U.perfil === 'admin';
-      el('lista').innerHTML = `<div class="tbl-wrap"><table class="tbl"><thead><tr>
+      if(!lixeira) docs.sort((a, b) => new Date(b.atualizado_em) - new Date(a.atualizado_em));
+      const grupos = []; docs.forEach(d => { const g = lixeira ? '' : grupo(d.atualizado_em), u = grupos[grupos.length - 1]; u && u.g === g ? u.L.push(d) : grupos.push({ g, L:[d] }); });
+      const cols = lixeira ? 5 : 6;
+      el('lista').innerHTML = `<table class="tbl${lixeira ? ' sem' : ''}"><thead><tr>
         ${lixeira ? '' : '<th class="c-sel"><input type="checkbox" id="selTodos" aria-label="Selecionar todos os documentos da lista"></th>'}
-        <th>Número</th><th>Serviço</th><th>Local</th>${admin ? '<th>Cliente</th>' : ''}<th>Situação</th><th>${lixeira ? 'Na lixeira' : 'Atualizado'}</th><th class="c-acts"><span class="sr">Ações</span></th></tr></thead><tbody>
-        ${docs.map(d => { const s = vis(d); return `<tr data-id="${d.id}" tabindex="0">
+        <th style="width:35%">Serviço</th><th style="width:21%">Local${admin ? ' e cliente' : ''}</th><th style="width:22%">Situação</th><th>${lixeira ? 'Na lixeira' : 'Atualizado'}</th><th class="c-acts"><span class="sr">Ações</span></th></tr></thead>
+        ${grupos.map(({ g, L }) => `<tbody>${g ? `<tr class="grp"><td colspan="${cols}">${g}</td></tr>` : ''}
+        ${L.map(d => { const s = vis(d); return `<tr data-id="${d.id}" tabindex="0">
           ${lixeira ? '' : `<td class="c-sel"><input type="checkbox" data-sel="${d.id}" ${sel.has(d.id)?'checked':''} aria-label="Selecionar ${esc(d.numero)}"></td>`}
-          <td class="num">${esc(d.numero)}</td>
-          <td class="c-serv"><div class="clip">${esc(d.servico || 'Sem descrição')}</div></td>
-          <td class="c-local muted">${esc(d.local || '')}</td>
-          ${admin ? `<td class="c-cli muted">${esc(d.cliente_nome)}</td>` : ''}
-          <td><span class="st ${s}">${stLabel(s)}</span>${s === 'rascunho' && d.elab_assinado && !lixeira ? '<br><span class="st-tag" title="APR concluída e assinada pelo elaborador">Pronto para liberar</span>' : ''}</td>
-          <td class="c-dt muted">${lixeira ? `${fmtDH(d.excluido_em)}<br>Apagado de vez em ${diasRestantes(d)} dia(s)` : fmtDH(d.atualizado_em)}</td>
+          <td class="c-serv"><b class="s1 clip">${esc(d.servico || 'Sem descrição')}</b><span class="s2">${esc(d.numero)}</span></td>
+          <td class="c-local">${esc(d.local || '')}${admin ? `<span class="s2">${esc(d.cliente_nome)}</span>` : ''}</td>
+          <td class="c-st"><span class="st ${s}">${API.marca(s)}<span>${stLabel(s)}${detalhe(d, s)}</span></span></td>
+          <td class="c-dt" ${lixeira ? 'data-r="Na lixeira desde"' : ''}>${lixeira ? `${fmtDH(d.excluido_em)}<span class="s2">Apagado de vez em ${diasRestantes(d)} dia(s)</span>` : curta(d.atualizado_em)}</td>
           <td class="c-acts">${lixeira
             ? (podeRestaurar(d) ? `<button class="ibtn" data-rest="${d.id}" title="Restaurar" aria-label="Restaurar ${esc(d.numero)}">${IC.volta}</button>` : '')
-            : `${API.pode(U,'editar') ? `<button class="ibtn dup" data-dup="${d.id}" title="Duplicar para nova APR" aria-label="Duplicar ${esc(d.numero)} para nova APR">${IC.dup}</button>` : ''}<button class="ibtn" data-pdf="${d.id}" title="Baixar PDF" aria-label="Baixar PDF de ${esc(d.numero)}">${IC.pdf}</button>${podeApagar(d) ? `<button class="ibtn del" data-del="${d.id}" title="Enviar para a lixeira" aria-label="Enviar ${esc(d.numero)} para a lixeira">${IC.lixo}</button>` : ''}`}</td></tr>`; }).join('')}
-        </tbody></table></div>`;
+            : `${API.pode(U,'editar') ? `<button class="ibtn dup" data-dup="${d.id}" title="Duplicar para nova APR" aria-label="Duplicar ${esc(d.numero)} para nova APR">${IC.dup}</button>` : ''}<button class="ibtn" data-pdf="${d.id}" title="Baixar PDF" aria-label="Baixar PDF de ${esc(d.numero)}">${IC.pdf}</button>${podeApagar(d) ? `<button class="ibtn del" data-del="${d.id}" title="Enviar para a lixeira" aria-label="Enviar ${esc(d.numero)} para a lixeira">${IC.lixo}</button>` : ''}`}</td></tr>`; }).join('')}</tbody>`).join('')}
+        </table>`;
       atualizarSelecao();
     } catch(e){
       el('lista').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`;

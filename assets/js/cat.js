@@ -68,16 +68,15 @@
       el('lista').innerHTML = `<div class="empty">${lista.length ? 'Nenhuma solicitação com esses filtros.' : 'Nenhuma solicitação recebida ainda.'}</div>`;
       return;
     }
-    el('lista').innerHTML = `<div class="tbl-wrap"><table class="tbl"><thead><tr>
-      <th>Protocolo</th><th>Empresa</th><th>Acidentado</th><th>Acidente</th><th>Situação</th><th>Recebida em</th></tr></thead><tbody>
+    el('lista').innerHTML = `<table class="tbl cat"><thead><tr>
+      <th style="width:28%">Acidentado</th><th style="width:26%">Empresa</th><th>Acidente</th><th>Recebida em</th><th style="width:16%">Situação</th></tr></thead><tbody>
       ${vis.map(c => `<tr data-id="${esc(c.id)}" tabindex="0">
-        <td class="num">${esc(c.protocolo)}</td>
-        <td class="c-serv"><div class="clip">${esc(c.razao)}</div><span class="muted" style="font-size:13px">${esc(c.cnpj)}</span></td>
-        <td class="c-local">${esc(c.acidentado)}</td>
-        <td class="c-dt">${br(c.dtac)}<br><span class="muted">${esc(c.tipo)}</span></td>
-        <td><span class="st ${esc(c.status)}">${ST[c.status] || esc(c.status)}</span>${c.obito === 'Sim' ? '<br><span class="st-obito">Óbito</span>' : ''}</td>
-        <td class="c-dt muted">${fmtDH(c.criado_em)}</td></tr>`).join('')}
-      </tbody></table></div>`;
+        <td class="c-serv"><b class="s1"${c.status === 'nova' ? ' style="font-weight:700"' : ''}>${esc(c.acidentado)}</b><span class="s2">${esc(c.protocolo)}</span></td>
+        <td class="c-local">${esc(c.razao)}<span class="s2">${esc(c.cnpj)}</span></td>
+        <td class="c-dt" data-r="Acidente em">${br(c.dtac)}<span class="s2">${esc(c.tipo)}</span></td>
+        <td class="c-dt" data-r="Recebida em">${fmtDH(c.criado_em)}</td>
+        <td class="c-st"><span class="st ${esc(c.status)}">${API.marca(c.status)}<span>${ST[c.status] || esc(c.status)}${c.obito === 'Sim' ? '<span class="st-obito" style="display:block">Óbito</span>' : ''}</span></span></td></tr>`).join('')}
+      </tbody></table>`;
   }
   el('lista').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if(tr) location.hash = tr.dataset.id; });
   el('lista').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-id]'); if(tr && e.key === 'Enter') location.hash = tr.dataset.id; });
@@ -102,12 +101,12 @@
     const hhmm = d.hrtrab ? d.hrtrab.replace(':','') : '';
     el('ficha').innerHTML = `
       <div class="cat-head">
-        <h2>${esc(c.protocolo)}</h2><span class="st ${esc(c.status)}">${ST[c.status]}</span>
+        <h2>${esc(c.protocolo)}</h2><span class="st ${esc(c.status)}">${API.marca(c.status)}<span>${ST[c.status]}</span></span>
         <div class="sp"></div>
         <div class="cat-sts" role="group" aria-label="Situação">${Object.entries(ST).map(([k,v]) => `<button type="button" data-st="${k}" aria-pressed="${c.status===k}">${v}</button>`).join('')}</div>
       </div>
       ${d.obito === 'Sim' ? `<div class="msg bad cat-alert"><b>Comunicação de óbito</b> (óbito em ${br(d.dtob)}): a CAT deve ser emitida imediatamente.</div>` : ''}
-      <p class="hint" style="margin:0 0 14px">Recebida em ${fmtDH(c.criado_em)} · clique em um dado para copiar.</p>
+      <p class="hint" style="margin:0 0 14px">Recebida em ${fmtDH(c.criado_em)}. Clique em um dado para copiar.</p>
       <div class="cat-grid">
         ${sec('Empregador', linha('CNPJ', d.cnpj) + linha('Razão social', d.razao))}
         ${sec('Trabalhador', linha('Nome', d.nome) + linha('CPF', d.cpf))}

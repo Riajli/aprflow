@@ -565,6 +565,9 @@ begin
       'apagar_em', d.excluido_em + interval '30 days',
       'criado_por', d.criado_por,
       'elab_assinado', coalesce(d.dados#>>'{lib,elaborador,ass}','') <> '',
+      'susp_motivo', case when d.status = 'suspensa' and jsonb_typeof(d.dados->'suspensoes') = 'array'
+                          then left(d.dados->'suspensoes'->-1->>'susp_motivo', 200) end,
+      'enc_situacao', case when d.status = 'encerrada' then d.dados#>>'{enc,situacao}' end,
       'ordem', case when coalesce(p_lixeira,false) then d.excluido_em else d.criado_em end) x
     from documentos d join clientes c on c.id = d.cliente_id
          left join usuarios us on us.id = d.criado_por left join usuarios ex on ex.id = d.excluido_por
@@ -575,6 +578,23 @@ begin
           or d.dados#>>'{id,servico}' ilike b or d.dados#>>'{id,local}' ilike b)
    order by d.criado_em desc
    limit 300) t), '[]'::jsonb);
+end $$;
+
+create or replace function public.contar_documentos(p_token text, p_busca text default null)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare u public.usuarios := public._sessao(p_token); b text := '%' || coalesce(trim(p_busca),'') || '%';
+begin
+  return (select jsonb_build_object('total', count(*),
+      'rascunho',  count(*) filter (where d.status = 'rascunho'),
+      'liberada',  count(*) filter (where d.status = 'liberada'),
+      'suspensa',  count(*) filter (where d.status = 'suspensa'),
+      'encerrada', count(*) filter (where d.status = 'encerrada'),
+      'cancelada', count(*) filter (where d.status = 'cancelada'))
+    from documentos d join clientes c on c.id = d.cliente_id
+   where (u.perfil = 'admin' or d.cliente_id = u.cliente_id)
+     and d.excluido_em is null
+     and (coalesce(trim(p_busca),'') = '' or d.numero ilike b or c.nome ilike b
+          or d.dados#>>'{id,servico}' ilike b or d.dados#>>'{id,local}' ilike b));
 end $$;
 
 create or replace function public.obter_documento(p_token text, p_id uuid)
@@ -966,6 +986,7 @@ grant execute on function public.salvar_usuario(text, uuid, text, text, text, uu
 grant execute on function public.completar_cadastro(text, text, text, text, text) to anon;
 grant execute on function public.criar_documento(text, uuid)              to anon;
 grant execute on function public.listar_documentos(text, text, text, boolean) to anon;
+grant execute on function public.contar_documentos(text, text)              to anon;
 grant execute on function public.excluir_documento(text, uuid, text, boolean) to anon;
 grant execute on function public.restaurar_documento(text, uuid)          to anon;
 grant execute on function public.obter_documento(text, uuid)              to anon;

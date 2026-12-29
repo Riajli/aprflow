@@ -313,7 +313,7 @@ const podeU = acao => API.pode(ED.usuario, acao);
 const somenteLeitura = () => !state || ['encerrada','cancelada'].includes(state.meta.status) || ED.usuario?.perfil==='consulta'
   || (state.meta.status==='rascunho' && !podeU('editar') && !podeU('liberar'));
 const soLiberacao = () => state && state.meta.status==='rascunho' && !podeU('editar') && podeU('liberar');
-/* Fases do rascunho: 1) APR sem pendências (abas 01 a 06) → 2) elaborador assina → 3) liberador confere, assina e libera */
+/* Fases do rascunho: 1) APR sem pendências (abas 1 a 6) → 2) elaborador assina → 3) liberador confere, assina e libera */
 const aprPend = () => pend().filter(p=>p.b && p.tab!=='lib');
 const podeElab = () => !!state && state.meta.status==='rascunho' && podeU('editar') && !somenteLeitura();
 const elabAberto = () => podeElab() && !aprPend().length;
@@ -351,7 +351,7 @@ window.addEventListener('beforeunload', e=>{ if(ED.pendente){ salvarAgora(); e.p
 function get(p){ return p.split('.').reduce((o,k)=>o==null?undefined:o[k], state); }
 function set(p,v){ const ks=p.split('.'); let o=state; for(let i=0;i<ks.length-1;i++){ if(o[ks[i]]==null) o[ks[i]]={}; o=o[ks[i]]; } o[ks[ks.length-1]]=v;
   if(alteraAPR(p)) invalidarAssElab(); else if(alteraConf(p)) invalidarAssLib(); save(); }
-/* Caminhos que fazem parte da APR (abas 01 a 06) ou dos dados do elaborador.
+/* Caminhos que fazem parte da APR (abas 1 a 6) ou dos dados do elaborador.
    As assinaturas dos executantes são colhidas na liberação e não contam como alteração da APR. */
 const alteraAPR = p => (!/^(lib|enc)\./.test(p) && !/^equipe\.\d+\.(ass|em)$/.test(p)) || (/^lib\.elaborador\./.test(p) && !/\.(ass|em)$/.test(p));
 /* Caminhos da liberação que, alterados depois da assinatura do liberador, exigem que ele assine de novo */
@@ -480,13 +480,13 @@ function pend(){
   const tr = treinReq();
   if(!s.equipe.length) add('equipe','Inclua os trabalhadores executantes');
   s.equipe.forEach((w,i)=>{ const nm=w.nome.trim()||`Trabalhador ${i+1}`;
-    if(!(w.cpf||'').trim()) add('equipe',`${nm}: informe o CPF`);
-    else if(!cpfOk(w.cpf)) add('equipe',`${nm}: CPF inválido`);
-    if(!w.nome.trim()) add('equipe',`Trabalhador ${i+1}: informe o nome`);
-    if(!tx(w.funcao)) add('equipe',`${nm}: informe a função`);
-    tr.forEach(t=>{ if(!w.trein?.[t]) add('equipe',`${nm}: sem treinamento ${TREIN[t]} válido`); });
-    tr.forEach(t=>{ if(!w.asoNr?.[t]) add('equipe',`${nm}: ASO sem aptidão confirmada para ${TREIN[t]}`); });
-    if(!w.aso) add('equipe',`${nm}: ASO apto não confirmado`); });
+    if(!(w.cpf||'').trim()) add('equipe',`${nm}: informe o CPF`,true,'w'+i);
+    else if(!cpfOk(w.cpf)) add('equipe',`${nm}: CPF inválido`,true,'w'+i);
+    if(!w.nome.trim()) add('equipe',`Trabalhador ${i+1}: informe o nome`,true,'w'+i);
+    if(!tx(w.funcao)) add('equipe',`${nm}: informe a função`,true,'w'+i);
+    tr.forEach(t=>{ if(!w.trein?.[t]) add('equipe',`${nm}: sem treinamento ${TREIN[t]} válido`,true,'w'+i); });
+    tr.forEach(t=>{ if(!w.asoNr?.[t]) add('equipe',`${nm}: ASO sem aptidão confirmada para ${TREIN[t]}`,true,'w'+i); });
+    if(!w.aso) add('equipe',`${nm}: ASO apto não confirmado`,true,'w'+i); });
   /* 06 Emergência */
   if(!s.emerg.tel.some(t=>t.t.trim())) add('emerg','Informe ao menos um telefone de emergência do local',true,'g2');
   if(!s.emerg.hospitais.some(h=>tx(h.nome)&&tx(h.addr.log)&&tx(h.addr.cidade))) add('emerg','Informe ao menos um hospital de referência com endereço (logradouro e cidade)',true,'h0');
@@ -509,7 +509,7 @@ function pend(){
   if(tx(L.elaborador.nome) && tx(L.elaborador.nome).toLowerCase()===tx(L.liberador.nome).toLowerCase()) add('lib','Elaborador e liberador são a mesma pessoa',false,'l6');
   return P;
 }
-/* Pendências do encerramento (aba 08) */
+/* Pendências do encerramento (aba 8) */
 function pendEnc(){
   const P=[], add=(msg,q)=>P.push({tab:'enc',msg,b:true,q}), E=state.enc;
   ENC.forEach(x=>{ if(!E.chk[x[0]]) add(`Conferência final: ${x[1]}`,'e1'); });
@@ -519,11 +519,11 @@ function pendEnc(){
   if(!E.resp.ass) add('Responsável pelo encerramento: falta assinatura','e3');
   return P;
 }
-/* Quadro numerado com sinal de completo/pendência */
+/* Quadro com sinal de completo/pendência (n é só a ordem dentro da aba) */
 function qStatus(q){ const P=[...(ED.P||[]),...(ED.PE||[])].filter(p=>p.q===q), b=P.filter(p=>p.b).length, w=P.length-b;
-  return `<span data-qs="${q}" class="qs ${b?'pd':w?'wa':'ok'}">${b?`${b} pendência${b>1?'s':''}`:w?`${w} alerta${w>1?'s':''}`:'✓ Completo'}</span>`; }
+  return `<span data-qs="${q}" class="qs ${b?'pd':w?'wa':'ok'}">${b?`${b} pendência${b>1?'s':''}`:w?`${w} alerta${w>1?'s':''}`:'Completo'}</span>`; }
 function quadro(n,titulo,q,corpo,o={}){
-  return `<section class="box qd"${o.id?` id="${o.id}"`:''}><div class="qh">${n?`<span class="qn">${n}</span>`:''}<h2 class="qt">${titulo}</h2>${o.acoes||''}${q?qStatus(q):''}</div>${corpo}</section>`; }
+  return `<section class="box qd"${o.id?` id="${o.id}"`:''}><div class="qh"><h2 class="qt">${titulo}</h2>${q?qStatus(q):''}${o.acoes||''}</div>${corpo}</section>`; }
 
 /* ---------- Helpers de formulário ---------- */
 function inp(k,label,o={}){
@@ -537,7 +537,7 @@ function inp(k,label,o={}){
 function chk(k,label,o={}){ return `<label class="ck ${o.cls||''}"><input type="checkbox" id="${fid(k)}" data-k="${k}" ${get(k)?'checked':''}><span>${label}${o.tag?`<span class="tag">${o.tag}</span>`:''}</span></label>`; }
 function sigBlock(k,label){
   const v=get(k), em=get(k.replace(/\.ass$/,'.em'));
-  return `<div class="fld"><span>${label}</span><div class="sig">${v?`<img src="${v}" data-sig="${v}" alt="Assinatura"><span class="when">${fmtDH(em)}</span><button type="button" class="btn ghost" data-act="sign" data-k="${k}" data-label="${esc(label)}">Refazer</button>`:`<button type="button" class="btn" data-act="sign" data-k="${k}" data-label="${esc(label)}">✍ Assinar</button>`}</div></div>`;
+  return `<div class="fld"><span>${label}</span><div class="sig">${v?`<img src="${v}" data-sig="${v}" alt="Assinatura"><span class="when">${fmtDH(em)}</span><button type="button" class="btn ghost" data-act="sign" data-k="${k}" data-label="${esc(label)}">Refazer</button>`:`<button type="button" class="btn" data-act="sign" data-k="${k}" data-label="${esc(label)}">Assinar</button>`}</div></div>`;
 }
 
 const cepSt = {};
@@ -579,7 +579,7 @@ T.ident = () =>
       ${inp('id.os','Ordem de serviço',{cls:'c4'})}
     </div>`)
  +quadro(2,'Documento','i2',`<div class="form-grid">
-      <div class="fld c4"><span>Número</span><div style="font:500 16px/1.4 var(--f-mono);padding:8px 0">${esc(state.meta.numero)}</div></div>
+      <div class="fld c4"><span>Número</span><div style="padding:11px 0">${esc(state.meta.numero)}</div></div>
       ${inp('meta.codigo','Código do formulário',{cls:'c4',ph:'Ex.: código interno do cliente'})}
       ${inp('meta.rev','Revisão',{cls:'c4'})}
     </div><p class="hint" style="margin:10px 0 0">O número é gerado pelo sistema, em sequência por empresa e ano.</p>`)
@@ -611,21 +611,21 @@ function cartaoRegra(a){
     ${reqDe(a).length?`<p style="margin:6px 0 2px"><b>Requisitos conferidos na liberação:</b></p><ul>${reqDe(a).map(x=>`<li>${x.t}</li>`).join('')}</ul>`:''}</div>`;
 }
 function cartaoImp(a,aviso){
-  return `<div class="imp"><div class="hd"><span>Condição impeditiva · verificada na liberação</span></div>
+  return `<div class="imp"><div class="hd"><span>Condição impeditiva, verificada na liberação</span></div>
     ${aviso?`<p class="ap">${aviso}</p>`:''}<p class="q">${a.perg}</p><p>${a.orient}</p><p><b>Se “Não”:</b> ${a.seNao}</p></div>`;
 }
 T.ativ = () =>
   quadro(1,'Atividades críticas e condições especiais','a1',`<p class="hint">Toque nas atividades presentes no serviço. As atividades sugeridas pelos riscos das etapas ficam pendentes até serem marcadas ou indicadas como “Não se aplica”.</p>
     <div class="arows">${ATIV.map(a=>{ const on=!!state.ativ[a.id], pr=impPorRisco(a), sg=on?[]:riscosSugerem(a), na=!on&&sg.length&&state.ativNA?.[a.id];
       const dir = on ? cartaoRegra(a)+(a.tipo!=='controle'?cartaoImp(a,''):'')
-        : (na?`<div class="naok"><span><b>Não se aplica</b> · indicado por ${esc(na.por||'—')} em ${fmtDH(na.em)}. Sugerida pelo risco: ${esc(sg.join('; '))}</span><button type="button" class="btn btn-sm ghost" data-act="ativNAx" data-id="${a.id}">Desfazer</button></div>`
-          : sg.length?`<div class="napb"><b>Pendência · atividade sugerida pelos riscos</b><p>${esc(sg.join('; '))}</p><p class="hint" style="margin:0">Marque a atividade (as regras dela passam a valer) ou indique que não se aplica a este serviço.</p><div class="bt"><button type="button" class="btn pri btn-sm" data-act="ativ" data-id="${a.id}">✓ Marcar atividade ${a.n}</button><button type="button" class="btn btn-sm bad-t" data-act="ativNA" data-id="${a.id}">Não se aplica</button></div></div>`:'')
+        : (na?`<div class="naok"><span><b>Não se aplica</b>, indicado por ${esc(na.por||'—')} em ${fmtDH(na.em)}. Sugerida pelo risco: ${esc(sg.join('; '))}</span><button type="button" class="btn btn-sm ghost" data-act="ativNAx" data-id="${a.id}">Desfazer</button></div>`
+          : sg.length?`<div class="napb"><b>Sugerida pelos riscos desta APR</b><p>${esc(sg.join('; '))}</p><p class="hint" style="margin:0">Marque a atividade (as regras dela passam a valer) ou indique que não se aplica a este serviço.</p><div class="bt"><button type="button" class="btn pri btn-sm" data-act="ativ" data-id="${a.id}">Marcar atividade</button><button type="button" class="btn btn-sm bad-t" data-act="ativNA" data-id="${a.id}">Não se aplica</button></div></div>`:'')
           +(a.tipo!=='controle'&&pr.length?cartaoImp(a,`Aplicável pelo risco marcado: <b>${esc(pr.join('; '))}</b>`):'');
       return `<div class="arow"><button type="button" class="tile ${na?'na':!on&&sg.length?'sug':''}" data-act="ativ" data-id="${a.id}" aria-pressed="${on}"><span class="no">${a.n}</span>${svg(a.icon)}<span class="nm">${a.nome}</span></button>
         <div class="adir">${dir||'<span class="off">Não marcada</span>'}</div></div>`; }).join('')}</div>`)
  +quadro(2,'Condições impeditivas adicionais','',`<p class="hint">Perguntas extras para este serviço, verificadas na liberação. Escreva de forma que “Sim” libere o trabalho.</p>
     <div class="stack">${state.impExtra.map((x,i)=>`<div class="imp">${inp(`impExtra.${i}.txt`,`Condição adicional ${i+1}`,{area:1,rows:2,ph:'Ex.: A área está isolada e sem circulação de pessoas?'})}<div><button class="btn ghost" data-act="rmImp" data-i="${i}">Remover</button></div></div>`).join('')}
-    <button class="addcard" style="min-height:64px" data-act="addImp">+ Incluir condição impeditiva</button></div>`)
+    <button class="addcard" data-act="addImp">Adicionar condição impeditiva</button></div>`)
  +quadro(3,'Outras situações','',inp('outras','Outras situações',{area:1,rows:2,ph:'Descreva outras condições especiais do serviço'}));
 
 const optPS = (lbl,v)=>`<option value="">${lbl}</option>`+[1,2,3,4].map(i=>`<option value="${i}" ${v==i?'selected':''}>${lbl[0]} ${i} – ${(lbl[0]==='P'?P_LBL:S_LBL)[i]}</option>`).join('');
@@ -651,7 +651,7 @@ const ICL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 /* Botões 1 a 4 de probabilidade (P) ou severidade (S) */
 function botoesPS(k,path,v){
   const L=k==='P'?P_LBL:S_LBL, nome=k==='P'?'Probabilidade (P)':'Severidade (S)';
-  return `<div class="ps"><span class="psl">${nome}</span><div class="psg" role="radiogroup" aria-label="${nome}">${[1,2,3,4].map(i=>`<button type="button" data-act="ps" data-k="${path}" data-v="${i}" aria-pressed="${v==i}" aria-label="${k}${i} – ${L[i]}">${i}</button>`).join('')}</div><span class="psn ${v?'':'v'}">${v?L[v]:'Escolha de 1 a 4'}</span></div>`;
+  return `<div class="ps"><span class="psl">${k==='P'?'Probabilidade':'Severidade'}</span><div class="psg" role="radiogroup" aria-label="${nome}">${[1,2,3,4].map(i=>`<button type="button" data-act="ps" data-k="${path}" data-v="${i}" aria-pressed="${v==i}" aria-label="${k}${i} – ${L[i]}" title="${L[i]}">${i}</button>`).join('')}</div><span class="psn ${v?'':'v'}">${v?L[v]:k==='P'?'Probabilidade':'Severidade'}</span></div>`;
 }
 function celulasMatriz(){ const cells={}; state.etapas.forEach((e,i)=>e.riscos.forEach(r=>{ if(r.p&&r.s){ const k=`${r.p}${r.s}`; (cells[k]=cells[k]||[]).push(`${nomeRisco(r)} (etapa ${i+1})`); } })); return cells; }
 
@@ -662,35 +662,32 @@ function riscosEtapas(){
     return `<select id="addRk_${i}" aria-label="Risco para incluir na etapa ${i+1}"><option value="">Escolha um risco da lista…</option>
       <optgroup label="Riscos potenciais">${livres.map(r=>`<option value="${r[0]}">${esc(r[1])}</option>`).join('')}</optgroup>
       <optgroup label="Não está na lista"><option value="outro">Outro risco (descrever)</option></optgroup></select>`; };
-  const legenda = `<div class="rleg"><span><b>P</b> ${[1,2,3,4].map(i=>`${i} ${P_LBL[i]}`).join(' · ')}</span><span><b>S</b> ${[1,2,3,4].map(i=>`${i} ${S_LBL[i]}`).join(' · ')}</span>
-    <span class="lv lv-baixo">Baixo 1–3</span><span class="lv lv-moderado">Moderado 4–6</span><span class="lv lv-alto">Alto 8–9</span><span class="lv lv-critico">Crítico 12–16</span>
-    <button type="button" class="btn btn-sm" data-act="matriz">▦ Ver matriz de risco</button></div>`;
+  const legenda = `<div class="rleg"><span class="lv lv-baixo">Baixo 1 a 3</span><span class="lv lv-moderado">Moderado 4 a 6</span><span class="lv lv-alto">Alto 8 e 9</span><span class="lv lv-critico">Crítico 12 a 16</span>
+    <button type="button" class="btn btn-sm ghost" data-act="matriz">Ver matriz de risco</button></div>`;
   return quadro(1,'Descrição das atividades','r1',`<p class="hint">Divida o serviço em etapas. Em cada etapa, informe os riscos, avalie a probabilidade (P) e a severidade (S) considerando as medidas que serão adotadas, e descreva as medidas preventivas.</p>
-    ${legenda}
     ${E.map((e,i)=>{ const sg=sugMedidas(e); return `<div class="etapa">
-      <div class="et-hd"><span class="et-n">${i+1}</span><b>Etapa ${i+1}</b><span class="et-t">${esc(tx(e.ativ))}</span>
-        <button type="button" class="btn ghost btn-sm" data-act="upEtapa" data-i="${i}" ${i?'':'disabled'} aria-label="Subir a etapa ${i+1}">↑</button>
+      <div class="et-hd"><h3>Etapa ${i+1}<span class="et-t">${tx(e.ativ)?'. '+esc(tx(e.ativ)):''}</span></h3>
+        ${i?`<button type="button" class="btn ghost btn-sm" data-act="upEtapa" data-i="${i}" aria-label="Subir a etapa ${i+1}">Subir</button>`:''}
         <button type="button" class="ibtn" data-act="rmEtapa" data-i="${i}" title="Remover etapa" aria-label="Remover a etapa ${i+1}">${ICL}</button></div>
       <div class="et-bd">
-        ${inp(`etapas.${i}.ativ`,'Atividade',{req:1,ph:'Ex.: Deslocamento até a empresa'})}
-        ${inp(`etapas.${i}.passo`,'Passo a passo',{req:1,area:1,rows:2,ph:'Como a etapa será executada'})}
-        <div class="fld"><span>Riscos e avaliação <b class="rq">*</b></span></div>
-        ${e.riscos.length?`<div class="et-rs"><div class="et-rh"><span>Risco</span><span>Probabilidade (P)</span><span>Severidade (S)</span><span>Nível</span><span></span></div>
+        ${inp(`etapas.${i}.ativ`,'Atividade',{req:1,cls:'et-full',ph:'Ex.: Deslocamento até a empresa'})}
+        ${inp(`etapas.${i}.passo`,'Passo a passo',{req:1,area:1,rows:3,ph:'Como a etapa será executada'})}
+        ${inp(`etapas.${i}.med`,'Medidas preventivas',{req:1,area:1,rows:3,ph:'Uma medida por linha'})}
+        ${e.riscos.length?`<div class="et-rs et-full"><div class="et-rh"><span>Risco</span><span>Probabilidade</span><span>Severidade</span><span>Nível</span><span></span></div>
           ${e.riscos.map((r,j)=>{ const nv=nivel(r.p,r.s), imA=r.id!=='outro'&&ATIV.find(a=>(a.rk||[]).includes(r.id)), base=`etapas.${i}.riscos.${j}`;
             const lix=`<button type="button" class="ibtn" data-act="rmRiscoEt" data-i="${i}" data-j="${j}" title="Remover risco" aria-label="Remover ${esc(nomeRisco(r))}">${ICL}</button>`;
             return `<div class="et-r">
-            <div class="et-rn"><div>${r.id==='outro'?`<b>Outro risco</b>${inp(base+'.nome','Outro risco',{ph:'Descreva o risco'})}`:`<b>${esc(nomeRisco(r))}</b>`}${imA?`<small class="et-imp">Ativa a condição impeditiva Nº ${imA.n} – ${esc(imA.cond)}</small>`:''}</div><span class="et-xm">${lix}</span></div>
+            <div class="et-rn"><div>${r.id==='outro'?`${inp(base+'.nome','Outro risco',{ph:'Descreva o risco'})}`:`<b>${esc(nomeRisco(r))}</b>`}${nv&&nv.c==='critico'?'<small class="et-rv">Reforce as medidas e reavalie</small>':''}${imA?`<small class="et-imp">Ativa a condição impeditiva: ${esc(imA.cond)}</small>`:''}</div><span class="et-xm">${lix}</span></div>
             ${botoesPS('P',base+'.p',r.p)}${botoesPS('S',base+'.s',r.s)}
-            <div class="nvb ${nv?'lv-'+nv.c:'nv0'}"><big>${nv?nv.n:'—'}</big>${nv?nv.label.toUpperCase():'AVALIAR'}</div>
+            <div class="nvb ${nv?'lv-'+nv.c:'nv0'}">${nv?`<big>${nv.n}</big>${nv.label}`:'Avaliar'}</div>
             <span class="et-xd">${lix}</span></div>`; }).join('')}</div>`
-          :'<div class="empty" style="padding:10px">Nenhum risco nesta etapa.</div>'}
-        <div class="et-add">${addSel(e,i)}<button type="button" class="btn pri" data-act="addRiscoEt" data-i="${i}">+ Adicionar risco</button></div>
-        ${inp(`etapas.${i}.med`,'Medidas preventivas',{req:1,area:1,rows:3,ph:'Uma medida por linha'})}
-        ${sg.length?`<div class="et-sug"><span>Sugestões:</span>${sg.map(m=>`<button type="button" data-act="sugMed" data-i="${i}" data-m="${esc(m)}">+ ${esc(m)}</button>`).join('')}</div>`:''}
+          :'<div class="empty et-full" style="padding:12px 0 0">Nenhum risco nesta etapa.</div>'}
+        <div class="et-add et-full">${addSel(e,i)}<button type="button" class="btn pri" data-act="addRiscoEt" data-i="${i}">Adicionar risco</button></div>
+        ${sg.length?`<div class="et-sug et-full"><span>Medidas sugeridas para estes riscos</span>${sg.map(m=>`<button type="button" data-act="sugMed" data-i="${i}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>`:''}
       </div></div>`; }).join('')}
-    ${E.length<MAX_ETAPAS?`<button type="button" class="btn pri" data-act="addEtapa">+ Adicionar etapa</button>`:`<p class="hint" style="margin:0">Limite de ${MAX_ETAPAS} etapas por documento.</p>`}`)
+    <div style="display:grid;gap:16px;justify-items:start">${E.length<MAX_ETAPAS?`<button type="button" class="btn" data-act="addEtapa">Adicionar etapa</button>`:`<p class="hint" style="margin:0">Limite de ${MAX_ETAPAS} etapas por documento.</p>`}<div style="width:100%">${legenda}</div></div>`)
   + quadro(2,'Riscos potenciais (resumo)','',`<p class="hint">Montado a partir das etapas, com o maior nível de cada risco.</p>
-      ${resumo.length?`<div class="et-res">${resumo.map(r=>`<div><span class="lv ${r.nv?'lv-'+r.nv.c:''}">${r.nv?`${r.nv.label} · ${r.nv.n}`:'—'}</span><span>${esc(r.nome)}</span><small>Etapa${r.et.length>1?'s':''} ${r.et.join(', ')}</small></div>`).join('')}</div>`:'<div class="empty">Os riscos aparecem aqui conforme você inclui nas etapas.</div>'}`);
+      ${resumo.length?`<div class="et-res">${resumo.map(r=>`<div><span class="lv ${r.nv?'lv-'+r.nv.c:''}">${r.nv?`${r.nv.label} ${r.nv.n}`:'—'}</span><span>${esc(r.nome)}</span><small>etapa${r.et.length>1?'s':''} ${r.et.join(', ')}</small></div>`).join('')}</div>`:'<div class="empty">Os riscos aparecem aqui conforme você inclui nas etapas.</div>'}`);
 }
 
 T.riscos = () => {
@@ -719,7 +716,7 @@ T.riscos = () => {
       ${inp(`riscosExtra.${i}.medida`,'Medida de controle',{req:1,cls:'mfull',ph:'Ex.: trabalho em dupla, evitar exposição de equipamentos, acionar 190'})}
       <button class="btn ghost" style="align-self:end" data-act="rmRisco" data-i="${i}" aria-label="Remover risco ${i+1}">Remover</button>
     </div>`; }).join('')}
-    <div><button class="btn" data-act="addRisco">+ Incluir outro risco</button></div></div>
+    <div><button class="btn" data-act="addRisco">Adicionar outro risco</button></div></div>
   </section>
   <section class="box"><h3>Matriz de risco 4×4</h3>
     ${chk('usarMatriz','Avaliar os riscos com a matriz')}
@@ -744,8 +741,8 @@ T.medidas = () => {
     .map(([id,nm])=>chk(`${base}.${id}`,nm,{cls:set.has(id)&&!get(`${base}.${id}`)?'sug':'',tag:set.has(id)&&!get(`${base}.${id}`)?'sugerido':''})).join('')}</div>`;
   const aplicar = (k,base,set) => { const n=[...set].filter(x=>!s[base][x]).length; return n?`<button type="button" class="btn pri btn-sm" data-act="sugQ" data-q="${k}">Aplicar ${n} sugest${n>1?'ões':'ão'}</button>`:''; };
   const etapas = s.modoEtapas ? s.etapas.filter(e=>tx(e.med)) : [];
-  return (s.modoEtapas ? quadro(1,'Medidas preventivas das etapas','',`<p class="hint">Só consulta: o que foi escrito em cada etapa na aba 02 Riscos.</p>
-      ${etapas.length?`<div class="stack" style="gap:6px">${s.etapas.map((e,i)=>tx(e.med)?`<div class="etmed"><b>Etapa ${i+1}${tx(e.ativ)?' · '+esc(e.ativ):''}:</b> ${esc(tx(e.med).split('\n').map(tx).filter(Boolean).join('; '))}</div>`:'').join('')}</div>`:'<div class="empty">Nenhuma medida descrita nas etapas ainda.</div>'}`) : '')
+  return (s.modoEtapas ? quadro(1,'Medidas preventivas das etapas','',`<p class="hint">Só consulta: o que foi escrito em cada etapa na aba 2 Riscos.</p>
+      ${etapas.length?`<div class="stack" style="gap:6px">${s.etapas.map((e,i)=>tx(e.med)?`<div class="etmed"><b>Etapa ${i+1}${tx(e.ativ)?'. '+esc(e.ativ):''}:</b> ${esc(tx(e.med).split('\n').map(tx).filter(Boolean).join('; '))}</div>`:'').join('')}</div>`:'<div class="empty">Nenhuma medida descrita nas etapas ainda.</div>'}`) : '')
    + quadro(s.modoEtapas?2:1,'Medidas de segurança','m2',`<p class="hint">Medidas gerais do serviço. Os itens “sugerido” vêm dos riscos das etapas.</p>${lista(MEDIDAS,'medidas',sg.m)}<div style="margin-top:10px">${inp('medidaOutra','Outras medidas',{area:1,rows:2})}</div>`,{acoes:aplicar('m','medidas',sg.m)})
    + quadro(s.modoEtapas?3:2,'EPI','m3',`<p class="hint">Equipamentos de proteção individual. Os itens “sugerido” vêm dos riscos das etapas.</p>${lista(EPI,'epi',sg.e)}<div style="margin-top:10px">${inp('epiOutro','Outros EPIs',{area:1,rows:2})}</div>`,{acoes:aplicar('e','epi',sg.e)})
    + quadro(s.modoEtapas?4:3,'EPC e ferramentas','m4',`<p class="hint">Equipamentos de proteção coletiva e ferramentas.</p>${lista(EPC,'epc',sg.c)}<div style="margin-top:10px">${inp('epcOutro','Outros EPC e ferramentas',{area:1,rows:2})}</div>`,{acoes:aplicar('c','epc',sg.c)});
@@ -753,24 +750,16 @@ T.medidas = () => {
 
 T.equipe = () => {
   const tr = treinReq();
-  return `
-<div class="banner"><span>${tr.length?`<b>Treinamentos exigidos por esta APR:</b> ${tr.map(t=>TREIN[t]).join(', ')}, com aptidão no ASO, para todos os executantes.`:'Nenhum treinamento específico exigido pelos riscos e atividades marcados.'} A ciência de cada trabalhador é assinada na aba 07 Liberação da PT.</span></div>
-<div class="wgrid">
-  ${state.equipe.map((w,i)=>`<section class="box wk">
-    <div style="display:flex;align-items:center;gap:8px"><h3 class="qt" style="flex:1">Executante ${i+1}</h3><button class="btn ghost" data-act="rmWorker" data-i="${i}" aria-label="Remover executante ${i+1}">Remover</button></div>
-    ${inp(`equipe.${i}.nome`,'Nome',{req:1})}
-    <div class="row">${inp(`equipe.${i}.cpf`,'CPF',{req:1,mask:'cpf',inputmode:'numeric',ph:'000.000.000-00'})}${inp(`equipe.${i}.mat`,'Matrícula')}</div>
-    ${inp(`equipe.${i}.funcao`,'Função',{req:1})}
-    ${tr.map(t=>{ const ok=w.trein?.[t]&&w.asoNr?.[t];
-      return `<div class="nrq ${ok?'ok':''}"><div class="nrh"><b>${TREIN[t]}</b><span>Exigido por: ${esc(treinMotivo(t).join("; "))}</span></div>
-        ${chk(`equipe.${i}.trein.${t}`,`Treinamento ${TREIN[t]} válido`)}${chk(`equipe.${i}.asoNr.${t}`,`ASO válido e apto para ${TREIN[t]}`)}</div>`; }).join('')}
-    ${Object.keys(TREIN).some(t=>!tr.includes(t))?`<div class="fld"><span>Outros treinamentos válidos (opcional)</span><div class="trs">${Object.keys(TREIN).filter(t=>!tr.includes(t)).map(t=>{ const has=w.trein?.[t];
-      return `<label class="tr ${has?'has':''}"><input type="checkbox" id="${fid(`equipe.${i}.trein.${t}`)}" data-k="equipe.${i}.trein.${t}" ${has?'checked':''}>${TREIN[t]}</label>`; }).join('')}</div></div>`:''}
-    ${chk(`equipe.${i}.aso`,'ASO válido e apto para a função')}
-    <p class="hint" style="margin:0">${w.ass?`✓ Ciência assinada em ${fmtDH(w.em)}, na aba 07 Liberação da PT.`:'A assinatura de ciência é colhida na aba 07 Liberação da PT, no local, por quem libera.'}</p>
-  </section>`).join('')}
-  <button class="addcard" data-act="addWorker">+ Incluir executante</button>
-</div>`;
+  return `<section class="qd" style="padding-bottom:6px"><div class="qh"><h2 class="qt">Equipe</h2></div>
+  <p class="hint">${tr.length?`Os riscos desta APR exigem ${tr.map(t=>`<b style="color:var(--ink)">${TREIN[t]}</b> (${esc(treinMotivo(t).join('; '))})`).join(' e ')}, com aptidão no ASO, para todos os executantes.`:'Nenhum treinamento específico é exigido pelos riscos e atividades marcados.'} A ciência de cada um é assinada na aba 7.</p></section>
+  ${state.equipe.map((w,i)=>{ const op=Object.keys(TREIN).filter(t=>!tr.includes(t)); return `<section class="wk">
+    <div class="qh"><h3 class="qt">Executante ${i+1}</h3>${qStatus('w'+i)}<button type="button" class="ibtn" data-act="rmWorker" data-i="${i}" title="Remover executante" aria-label="Remover executante ${i+1}">${ICL}</button></div>
+    <div class="wkf">${inp(`equipe.${i}.nome`,'Nome',{req:1})}${inp(`equipe.${i}.funcao`,'Função',{req:1})}${inp(`equipe.${i}.cpf`,'CPF',{req:1,mask:'cpf',inputmode:'numeric',ph:'000.000.000-00'})}${inp(`equipe.${i}.mat`,'Matrícula')}</div>
+    <div class="wkc">${tr.map(t=>chk(`equipe.${i}.trein.${t}`,`Treinamento ${TREIN[t]} válido`)+chk(`equipe.${i}.asoNr.${t}`,`ASO válido e apto para ${TREIN[t]}`)).join('')}${chk(`equipe.${i}.aso`,'ASO válido e apto para a função')}</div>
+    ${op.length?`<div class="wkc op"><span>Outros treinamentos válidos (opcional)</span>${op.map(t=>chk(`equipe.${i}.trein.${t}`,TREIN[t])).join('')}</div>`:''}
+    ${w.ass?`<p class="hint" style="margin:4px 0 0">Ciência assinada em ${fmtDH(w.em)}, na aba 7.</p>`:''}
+  </section>`; }).join('')}
+  <div style="border-top:1px solid var(--line);padding-top:18px"><button class="btn pri" data-act="addWorker">Adicionar executante</button></div>`;
 };
 
 function hospMapaImg(h,orig){
@@ -788,7 +777,7 @@ function hospMapa(h,orig){
   const dest = fmtEnd(h.addr,false);
   return `${hospMapaImg(h,orig)}<div class="rinfo" style="margin-top:10px">
       ${tx(h.km)?`<span class="pill">${esc(h.km)} <small>km</small></span>`:''}${tx(h.min)?`<span class="pill">${esc(h.min)} <small>min de carro</small></span>`:''}
-      ${tx(h.addr.log)||tx(h.addr.cep)?`<a class="btn" href="${mapsDir(orig,dest)}" target="_blank" rel="noopener">Abrir rota no Google Maps ↗</a>`:''}
+      ${tx(h.addr.log)||tx(h.addr.cep)?`<a class="btn" href="${mapsDir(orig,dest)}" target="_blank" rel="noopener">Abrir rota no Google Maps</a>`:''}
     </div>`;
 }
 T.emerg = () => {
@@ -799,7 +788,7 @@ T.emerg = () => {
   + quadro(2,'Telefones de emergência','g2',`<p class="hint">Vêm do cadastro da empresa e podem ser alterados ou apagados conforme o local do serviço.</p>
     <div class="stack">
       ${state.emerg.tel.map((t,i)=>`<div class="tel">${inp(`emerg.tel.${i}.s`,'Serviço / contato')}${inp(`emerg.tel.${i}.t`,'Telefone',{type:'tel',inputmode:'tel'})}<button class="ibtn" style="align-self:end" data-act="rmTel" data-i="${i}" title="Remover telefone" aria-label="Remover telefone ${i+1}">${ICL}</button></div>`).join('')}
-      <div><button class="btn" data-act="addTel">+ Telefone</button></div>
+      <div><button class="btn" data-act="addTel">Adicionar telefone</button></div>
     </div>`)
   + H.map((h,i)=>quadro(i+3,`Hospital${H.length>1?` ${i+1}`:''} de referência`,'h'+i,`<p class="hint">${rota}</p>
     <div class="hq"><div class="stack">
@@ -808,22 +797,23 @@ T.emerg = () => {
       <div class="row3">${inp(`emerg.hospitais.${i}.tel`,'Telefone do hospital',{type:'tel',inputmode:'tel'})}<div class="row3" style="gap:8px">${inp(`emerg.hospitais.${i}.km`,'Distância (km)',{inputmode:'decimal',map:1})}${inp(`emerg.hospitais.${i}.min`,'Tempo (min)',{inputmode:'numeric',map:1})}</div></div>
     </div><div class="mapslot">${hospMapa(h,orig)}</div></div>`,
     {id:`hosp-${i}`, acoes: H.length>1?`<button type="button" class="ibtn" data-act="rmHosp" data-i="${i}" title="Remover hospital" aria-label="Remover hospital ${i+1}">${ICL}</button>`:''})).join('')
-  + `<button class="btn pri" data-act="addHosp">+ Incluir hospital</button>`;
+  + `<button class="btn" data-act="addHosp">Adicionar hospital</button>`;
 };
 
 const validadeTxt = (enc=true) => { const m=state.meta; if(!m.liberadaEm) return 'Execução: aguardando liberação';
   return `Liberada em ${fmtDH(m.validadeIni||m.liberadaEm)} · válida até ${fmtDH(m.validadeFim||state.lib.fim)}${enc&&m.encerradaEm?` · encerrada em ${fmtDH(m.encerradaEm)}`:''} (horário de Brasília)`; };
-/* Linha de situação no topo da aba Liberação (rascunho) */
-function topoLib(){
-  const b=ED.P.filter(p=>p.b).length;
-  const pr=elabAssinou() && !aprPend().length;
-  return `<div class="sitl"><span><b>${pr?'Rascunho · pronto para liberar':b?`${b} pendência${b>1?'s':''} impede${b>1?'m':''} a liberação`:'Pronta para liberar'}</b>${pr&&b?` · ${b} pendência${b>1?'s':''} da liberação`:''} · o botão Liberar PT fica no fim desta aba</span>
-    ${podeU('editar')?`<details class="cancel"><summary>Cancelar documento</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input type="text" id="motivoCancel" placeholder="Motivo do cancelamento" style="flex:1;min-width:200px"><button class="btn" data-act="cancelar">Cancelar documento</button></div></details>`:''}</div>`;
-}
-/* Barra com o botão Liberar PT, no fim da aba */
-function fimLib(){
-  const b=ED.P.filter(p=>p.b).length;
-  return `<div class="action fim"><div class="t"><b>${b?`${b} pendência${b>1?'s':''} impede${b>1?'m':''} a liberação`:'Pronta para liberar'}</b><span>${b?'Resolva os itens em vermelho. A liberação registra data e hora e bloqueia a edição da APR.':'Ao liberar, a validade começa agora e vai até 12 horas depois (horário de Brasília). A APR fica bloqueada para edição.'}</span></div>${podeU('liberar')?`<button class="btn pri big" data-act="liberar" ${b||!libAberta()?'disabled':''}>Liberar PT</button>`:'<span class="hint" style="margin:0">Seu perfil não libera PT. A conferência e a liberação são feitas pelo liberador.</span>'}</div>`;
+/* Validade nas telas. No documento e no PDF, validadeTxt continua igual */
+const validadeTela = enc => validadeTxt(enc).replace(/ · /g,', ');
+/* Cancelar documento: no fim da aba Liberação, só no rascunho */
+const cancelarLib = () => podeU('editar')?`<details class="canc"><summary>Cancelar documento</summary><div><input type="text" id="motivoCancel" aria-label="Motivo do cancelamento" placeholder="Motivo do cancelamento"><button class="btn bad-o" data-act="cancelar">Cancelar documento</button></div></details>`:'';
+/* Rodapé: próxima aba ou, nas abas 7 e 8, o botão que libera ou encerra a PT */
+function rodape(ix){
+  const st=statusVis(), falta=(n,oq)=>n?`<b>${n>1?`Faltam ${n} itens`:'Falta 1 item'} para ${oq}</b>`:'';
+  if(cur==='lib' && state.meta.status==='rascunho' && podeU('liberar')){ const b=ED.P.filter(p=>p.b).length;
+    return `<span class="fm"><i style="font-style:normal">Vale por até 12 horas a partir da liberação. </i>${falta(b,'liberar')}</span><button class="btn pri big" type="button" data-act="liberar" ${b||!libAberta()?'disabled':''}>Liberar PT</button>`; }
+  if(cur==='enc' && ['liberada','vencida','suspensa'].includes(st) && podeU('encerrar')){ const n=(ED.PE||[]).length;
+    return `<span class="fm">${n?falta(n,'encerrar'):'O horário é registrado no clique.'}</span><button class="btn pri big" type="button" data-act="encerrar" ${n?'disabled':''}>Encerrar PT</button>`; }
+  const p=TABS[ix+1]; return p?`<button class="btn pri" type="button" data-act="next">Próximo<span class="nx">: ${p[1]}</span></button>`:'';
 }
 /* Barra de ação depois da liberação (topo das abas Liberação e Encerramento) */
 /* Tempo restante até o fim da validade, em texto curto */
@@ -831,18 +821,16 @@ function restante(){ const f=state.meta.validadeFim||state.lib.fim; if(!f) retur
   const h=Math.floor(ms/36e5), m=Math.floor(ms%36e5/6e4); return {ms, txt: h?`${h}h ${pad(m)}min`:`${m} min`}; }
 const fimCurto = () => fmtDH(state.meta.validadeFim||state.lib.fim).slice(0,16).replace(/\/\d{4}/,'');
 const ultSusp = () => (state.suspensoes||[]).slice(-1)[0];
-const IC_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
-const IC_PAUSA='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 /* Faixa fixa de situação, abaixo das abas (não sai da tela ao rolar) */
 function faixaHTML(){
   const st=statusVis(); if(state.meta.status==='rascunho') return '';
   const r=restante(), u=ultSusp();
   if(st==='liberada'){ const av=r && r.ms<36e5;
-    return `<button type="button" class="strip ${av?'s-av':'s-lib'}" data-act="irAcoes">${av?'⚠ PT LIBERADA · VALIDADE ACABANDO':'✓ PT LIBERADA · TRABALHO AUTORIZADO'} <small>restam ${r?r.txt:'—'} · até ${fimCurto()}</small></button>`; }
-  if(st==='suspensa') return `<button type="button" class="strip s-sus" data-act="irAcoes">⏸ PT SUSPENSA · TRABALHO PARADO <small>${u?`Motivo: ${esc(u.susp_motivo)} · ${fmtDH(u.susp_em).slice(11)} por ${esc(u.susp_por)}`:'Confira o motivo na aba 07'}</small></button>`;
-  if(st==='vencida') return `<button type="button" class="strip s-venc" data-act="irAcoes">✕ PT VENCIDA · TRABALHO NÃO AUTORIZADO <small>venceu em ${fimCurto()} · encerre e emita nova APR</small></button>`;
-  if(st==='encerrada') return `<button type="button" class="strip s-enc" data-act="irAcoes">■ PT ENCERRADA <small>em ${fmtDH(state.meta.encerradaEm)} · documento finalizado</small></button>`;
-  if(st==='cancelada') return `<button type="button" class="strip s-enc" data-act="irAcoes">■ DOCUMENTO CANCELADO <small>consulte o motivo no histórico</small></button>`;
+    return `<button type="button" class="strip ${av?'s-av':'s-lib'}" data-act="irAcoes">${av?'PT liberada, validade acabando':'PT liberada, trabalho autorizado'} <small>restam ${r?r.txt:'—'}, até ${fimCurto()}</small></button>`; }
+  if(st==='suspensa') return `<button type="button" class="strip s-sus" data-act="irAcoes">PT suspensa, trabalho parado <small>${u?`${esc(u.susp_motivo)}, às ${fmtDH(u.susp_em).slice(11)} por ${esc(u.susp_por)}`:'Confira o motivo na aba 7'}</small></button>`;
+  if(st==='vencida') return `<button type="button" class="strip s-venc" data-act="irAcoes">PT vencida, trabalho não autorizado <small>venceu em ${fimCurto()}. Encerre e emita nova APR</small></button>`;
+  if(st==='encerrada') return `<button type="button" class="strip s-enc" data-act="irAcoes">PT encerrada <small>em ${fmtDH(state.meta.encerradaEm)}, documento finalizado</small></button>`;
+  if(st==='cancelada') return `<button type="button" class="strip s-enc" data-act="irAcoes">Documento cancelado <small>consulte o motivo no histórico</small></button>`;
   return '';
 }
 function renderFaixa(){ const el=$('stStrip'); if(!el) return; const h=state?faixaHTML():''; if(el.innerHTML!==h) el.innerHTML=h;
@@ -851,19 +839,17 @@ setInterval(()=>{ if(state && ['liberada','suspensa'].includes(state.meta.status
 /* Bloco de situação no topo das abas 07 e 08 depois da liberação */
 function actionBar(){
   const st=statusVis(), r=restante(), u=ultSusp();
-  const blk=(cls,ic,tit,sub,tm,mid,bd)=>`<div class="stb ${cls}"><div class="top">${ic?`<span class="ic">${ic}</span>`:''}<div class="tt"><b>${tit}</b><span>${sub}</span></div>${tm||''}</div>${mid||''}${bd?`<div class="bd">${bd}</div>`:''}</div>`;
+  /* o título da situação fica na faixa fixa, logo acima; aqui vêm o tempo, o motivo e o que fazer */
+  const blk=(cls,cab,mid,bd)=>`<div class="stb ${cls}">${cab?`<div class="stb-h">${cab}</div>`:''}${mid||''}${bd?`<div class="bd">${bd}</div>`:''}</div>`;
   if(st==='liberada'){ const av=r && r.ms<36e5, f=new Date(state.meta.validadeFim), i=new Date(state.meta.validadeIni||state.meta.liberadaEm), pct=Math.max(0,Math.min(100,(f-new Date())/(f-i)*100));
-    return blk(av?'av':'lib',IC_OK,av?'PT LIBERADA · VALIDADE ACABANDO':'PT LIBERADA · TRABALHO AUTORIZADO',validadeTxt(),
-      `<div class="tm"><big data-restante>${r?r.txt:'—'}</big><small>restantes de validade</small></div>`,
-      `<div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div>`,
-      `<div class="info">Se as condições mudarem (chuva, vento, pessoa não autorizada, falha de equipamento), <b>qualquer integrante pode suspender o trabalho</b>.</div>${podeU('suspender')?`${inp('lib.motivo','Motivo da suspensão',{req:1,cls:'',ph:'Ex.: início de chuva forte'})}<button class="btn verm big2" data-act="suspender">⏸ Suspender trabalho</button>`:''}`); }
-  if(st==='suspensa') return blk('sus',IC_PAUSA,'PT SUSPENSA · TRABALHO PARADO',`Ninguém pode trabalhar até a retomada. ${validadeTxt()}`,
-      u?`<div class="tm"><big>${fmtDH(u.susp_em).slice(11)}</big><small>suspensa às</small></div>`:'',
-      `<div class="mot"><small>Motivo da suspensão</small><b>${u?esc(u.susp_motivo):'Não registrado'}</b>${u?`<em>Suspensa em ${fmtDH(u.susp_em)} por ${esc(u.susp_por)}</em>`:''}</div>`,
-      podeRetomar()?`<label class="fld"><span>Motivo da retomada / condições conferidas <b class="rq">*</b></span><input type="text" id="motivoRet" maxlength="500" placeholder="Ex.: chuva cessou, área e equipamentos conferidos"></label><button class="btn pri big2" data-act="retomar">▶ Retomar trabalho</button>`:'<div class="info">A retomada é feita por quem pode liberar a PT.</div>');
-  if(st==='vencida') return blk('venc','✕','PT VENCIDA · TRABALHO NÃO AUTORIZADO',`${validadeTxt()}`,'','',`<div class="info">A validade terminou. Encerre a PT na aba 08 e, se precisar continuar o serviço, duplique o documento na lista e emita uma nova APR.</div>`);
-  if(st==='encerrada') return blk('enc','','PT ENCERRADA',`${validadeTxt()} · serviço ${state.enc.situacao==='concluido'?'concluído':'não concluído'}`,'','','');
-  if(st==='cancelada') return blk('enc','','DOCUMENTO CANCELADO','Consulte o motivo no histórico, na aba Documento.','','','');
+    return blk(av?'av':'lib',`<big data-restante>${r?r.txt:'—'}</big><p>${validadeTela()}</p><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div>`,'',
+      `<h3>Suspender o trabalho</h3><div class="info">Se as condições mudarem, qualquer integrante pode suspender: chuva, vento, pessoa não autorizada ou falha de equipamento.</div>${podeU('suspender')?`${inp('lib.motivo','Motivo da suspensão',{req:1,cls:'',ph:'Ex.: início de chuva forte'})}<button class="btn verm" data-act="suspender">Suspender trabalho</button>`:''}`); }
+  if(st==='suspensa') return blk('sus','',
+      `<div class="mot"><small>Motivo da suspensão</small><b>${u?esc(u.susp_motivo):'Não registrado'}</b><em>${u?`Suspensa em ${fmtDH(u.susp_em)} por ${esc(u.susp_por)}. `:''}Ninguém pode trabalhar até a retomada. ${validadeTela()}</em></div>`,
+      podeRetomar()?`<h3>Retomar o trabalho</h3><label class="fld"><span>Motivo da retomada e condições conferidas <b class="rq">*</b></span><input type="text" id="motivoRet" maxlength="500" placeholder="Ex.: chuva cessou, área e equipamentos conferidos"></label><button class="btn pri" data-act="retomar">Retomar trabalho</button>`:'<div class="info">A retomada é feita por quem pode liberar a PT.</div>');
+  if(st==='vencida') return blk('venc','',`<p style="margin:0">${validadeTela()}</p>`,`<div class="info">A validade terminou. Encerre a PT na aba 8 e, se precisar continuar o serviço, duplique o documento na lista e emita uma nova APR.</div>`);
+  if(st==='encerrada') return blk('enc','',`<p style="margin:0">${validadeTela()}. Serviço ${state.enc.situacao==='concluido'?'concluído':'não concluído'}.</p>`,'');
+  if(st==='cancelada') return blk('enc','','<p style="margin:0">Consulte o motivo no histórico, na aba Documento.</p>','');
   return '';
 }
 
@@ -901,11 +887,11 @@ const btnMeus = b => podeBloco(b) ? `<button type="button" class="btn ghost btn-
 
 /* O liberador assina por último: depois das condições, das conferências e de todos os executantes */
 const libPodeAssinar = () => !(ED.P||[]).some(p=>p.b && ['l2','l3','l4'].includes(p.q));
-const LOCK_LIB = '🔒 A assinatura do liberador abre depois que as condições estiverem respondidas com “Sim”, as conferências marcadas e todos os executantes tiverem assinado.';
+const LOCK_LIB = 'A assinatura do liberador abre depois que as condições estiverem respondidas com “Sim”, as conferências marcadas e todos os executantes tiverem assinado.';
 function sigLiberador(){
   if(state.lib.liberador.ass) return sigBlock('lib.liberador.ass','Assinatura do liberador');
   const ok=libPodeAssinar();
-  return `<div class="fld"><span>Assinatura do liberador</span><div class="sig"><button type="button" class="btn" data-act="sign" data-k="lib.liberador.ass" data-label="Assinatura do liberador" data-lock ${ok?'':'disabled'}>✍ Assinar${ok?'':' (por último)'}</button></div></div>
+  return `<div class="fld"><span>Assinatura do liberador</span><div class="sig"><button type="button" class="btn" data-act="sign" data-k="lib.liberador.ass" data-label="Assinatura do liberador" data-lock ${ok?'':'disabled'}>Assinar${ok?'':' (por último)'}</button></div></div>
     <p class="hint lockn" data-lockn ${ok?'hidden':''}>${LOCK_LIB}</p>`;
 }
 T.lib = () => {
@@ -913,7 +899,7 @@ T.lib = () => {
   const travaElab = rasc && !elabAberto(), travaLib = rasc && !libAberta();
   const avisoElab = !rasc ? '' : !podeElab()
       ? `<div class="banner"><span>O elaborador preenche e assina esta parte.</span></div>`
-      : ap.length ? `<div class="banner warn"><span><b>Resolva ${ap.length} pendência(s) da APR (abas 01 a 06)</b> para preencher e assinar como elaborador.</span></div>`
+      : ap.length ? `<div class="banner warn"><span><b>Resolva ${ap.length>1?`${ap.length} pendências`:'1 pendência'} da APR (abas 1 a 6)</b> para preencher e assinar como elaborador.</span></div>`
       : '';
   const avisoLib = !rasc ? '' : !podeU('liberar')
       ? `<div class="banner"><span>A conferência e a liberação são feitas pelo liberador, no local.</span></div>`
@@ -924,43 +910,36 @@ T.lib = () => {
       <label><input type="radio" name="${fid(k)}" id="${fid(k)}_a" data-k="${k}" value="ausente" ${v==='ausente'?'checked':''}><span>Sim</span></label>
       <label class="p"><input type="radio" name="${fid(k)}" id="${fid(k)}_p" data-k="${k}" value="presente" ${v==='presente'?'checked':''}><span>Não</span></label></div></div>`; };
   const pronto = rasc && elabAssinou() && !ap.length;
-  const bannerPronto = pronto ? `<div class="banner pronto"><span class="ic">✓</span><span style="flex:1;min-width:240px"><b class="t">Documento em rascunho · APR concluída e assinada pelo elaborador</b>O liberador já está apto a iniciar a liberação: responder às condições impeditivas, marcar as conferências, colher a assinatura dos executantes e assinar por último. Qualquer alteração nas abas 01 a 06 apaga todas as assinaturas e conferências.</span></div>` : '';
+  const bannerPronto = pronto ? `<div class="banner pronto"><span style="flex:1;min-width:240px"><b class="t">APR concluída e assinada pelo elaborador</b>O liberador já pode responder às condições impeditivas, marcar as conferências, colher a assinatura dos executantes e assinar por último. Qualquer alteração nas abas 1 a 6 apaga todas as assinaturas e conferências.</span></div>` : '';
   const exRow = (w,i) => { const nm=tx(w.nome)||`Executante ${i+1}`, lbl=esc(`Ciência da APR – ${nm}`);
-    return `<div class="exr"><div><b>${esc(nm)}</b><small>${esc(tx(w.funcao)||'Função não informada')}${tx(w.cpf)?` · CPF ${esc(w.cpf)}`:''}</small></div>
-      <div class="exs">${w.ass?`<img src="${w.ass}" data-sig="${w.ass}" alt="Assinatura de ${esc(nm)}"><span class="when">Assinado em<br>${fmtDH(w.em)}</span>${rasc?`<button type="button" class="btn ghost btn-sm" data-act="sign" data-k="equipe.${i}.ass" data-label="${lbl}">Refazer</button>`:''}`
-        :`<button type="button" class="btn pri" data-act="sign" data-k="equipe.${i}.ass" data-label="${lbl}">✍ Colher assinatura</button>`}</div>
-      <span class="qs ${w.ass?'ok':'pd'}">${w.ass?'✓ Assinado':'Falta assinar'}</span></div>`; };
-  return `${rasc?topoLib():''}${bannerPronto}
+    return `<div class="exr"><div><b>${esc(nm)}</b><small>${esc(tx(w.funcao)||'Função não informada')}${tx(w.cpf)?`, CPF ${esc(w.cpf)}`:''}</small></div>
+      <div class="exs">${w.ass?`<img src="${w.ass}" data-sig="${w.ass}" alt="Assinatura de ${esc(nm)}"><span class="when">Assinado em ${fmtDH(w.em)}</span>${rasc?`<button type="button" class="btn ghost btn-sm" data-act="sign" data-k="equipe.${i}.ass" data-label="${lbl}">Refazer</button>`:''}`
+        :`<button type="button" class="btn pri" data-act="sign" data-k="equipe.${i}.ass" data-label="${lbl}">Colher assinatura</button>`}</div></div>`; };
+  return `${bannerPronto}
 ${quadro(1,'Elaborado por','l1',`${avisoElab}${fs(travaElab, `<div class="form-grid">${inp('lib.elaborador.nome','Nome',{req:1,cls:'c4'})}${inp('lib.elaborador.funcao','Função',{cls:'c4',ph:'Técnico ou Engenheiro de Segurança'})}
     ${inp('lib.elaborador.cpf','CPF',{cls:'c4',mask:'cpf',inputmode:'numeric',ph:'000.000.000-00'})}
     <label class="fld c4"><span>Registro <b class="rq">*</b></span><select id="f_lib_elaborador_regTipo" data-k="lib.elaborador.regTipo"><option value="MTE" ${state.lib.elaborador.regTipo==='MTE'?'selected':''}>MTE (técnico)</option><option value="CREA" ${state.lib.elaborador.regTipo==='CREA'?'selected':''}>CREA (engenheiro)</option></select></label>
     ${inp('lib.elaborador.regNum',`Nº do registro ${state.lib.elaborador.regTipo}`,{req:1,cls:'c8',ph:state.lib.elaborador.regTipo==='CREA'?'Ex.: 5061234567/SP':'Ex.: SP/012345'})}</div>
   <div style="margin-top:10px">${sigBlock('lib.elaborador.ass','Assinatura do elaborador')}</div>`)}`,{acoes:btnMeus('elaborador')})}
-<div class="sep">Liberação da PT · preenchida pelo liberador no local</div>
+<div class="linha">Daqui em diante, quem preenche é o liberador, no local do serviço.</div>
 ${avisoLib}
-${fs(travaLib, quadro(2,'Condições impeditivas – verificação no local','l2',`<p class="hint">A resposta “Sim” libera; a resposta “Não” impede o início ou exige a suspensão imediata.</p><div class="stack" style="gap:6px">${impedimentos().map(impv).join('')}</div>`)
+${fs(travaLib, quadro(2,'Condições impeditivas','l2',`<p class="hint">A resposta “Sim” libera; a resposta “Não” impede o início ou exige a suspensão imediata.</p><div class="lst">${impedimentos().map(impv).join('')}</div>`)
  + quadro(3,'Requisitos e conferências no local','l3',`<div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px">
-    <div><h3 class="sub">Requisitos das atividades</h3><div class="list">${rq.length?rq.map(r=>chk(`lib.req.${r.key}`,`<b>${r.a.n}</b> · ${r.txt}`)).join(''):'<div class="empty">Nenhuma atividade crítica marcada.</div>'}</div></div>
+    <div><h3 class="sub">Requisitos das atividades</h3><div class="list">${rq.length?rq.map(r=>chk(`lib.req.${r.key}`,r.txt)).join(''):'<div class="empty">Nenhuma atividade crítica marcada.</div>'}</div></div>
     <div><h3 class="sub">Conferências no local</h3><div class="list">${GERAIS.map(g=>chk(`lib.gerais.${g[0]}`,g[1])).join('')}</div></div></div>`)
- + quadro(4,'Executantes','l4',`<p class="hint">Cada executante lê a APR com quem está liberando e assina a ciência. Os executantes são cadastrados na aba 05 Equipe pelo elaborador.</p>
-    ${state.equipe.length?`<div class="exl">${state.equipe.map(exRow).join('')}</div>`:'<div class="empty">Nenhum executante cadastrado na aba 05 Equipe.</div>'}`)
- + quadro(5,'Validade da PT','',`<div class="valid">${state.meta.liberadaEm?`<b>${validadeTxt(false)}</b>`:'A validade começa no momento em que o liberador clicar em <b>Liberar PT</b> e vale por até <b>12 horas</b> (horário de Brasília). Pode terminar no dia seguinte.'}</div>`)
+ + quadro(4,'Executantes','l4',`<p class="hint">Cada executante lê a APR com quem está liberando e assina a ciência. Os executantes são cadastrados na aba 5 Equipe pelo elaborador.</p>
+    ${state.equipe.length?`<div class="exl">${state.equipe.map(exRow).join('')}</div>`:'<div class="empty">Nenhum executante cadastrado na aba 5 Equipe.</div>'}`)
+ + quadro(5,'Validade da PT','',`<div class="valid">${state.meta.liberadaEm?`<b>${validadeTela(false)}</b>`:'A validade começa no momento em que o liberador clicar em <b>Liberar PT</b> e vale por até <b>12 horas</b> (horário de Brasília). Pode terminar no dia seguinte.'}</div>`)
  + quadro(6,'Liberado por','l6',`<div class="form-grid">${inp('lib.liberador.nome','Nome',{req:1,cls:'c4'})}${inp('lib.liberador.funcao','Função',{cls:'c4',ph:'Responsável pela área'})}${inp('lib.liberador.cpf','CPF',{req:1,cls:'c4',mask:'cpf',inputmode:'numeric',ph:'000.000.000-00'})}</div>
     <div style="margin-top:10px">${sigLiberador()}</div>`,{acoes:btnMeus('liberador')}))}
-${rasc?fimLib():''}`;
+${rasc?cancelarLib():''}`;
 };
 
-/* Barra com o botão Encerrar PT, no fim da aba */
-function fimEnc(){
-  const st=statusVis(), n=(ED.PE||[]).length, ok=!n;
-  if(!['liberada','vencida','suspensa'].includes(st)) return '';
-  return `<div class="action fim"><div class="t"><b>${ok?'Pronta para encerrar':`${n} pendência${n>1?'s':''} impede${n>1?'m':''} o encerramento`}</b><span>${ok?'O horário do encerramento é registrado no momento do clique (horário de Brasília).':'Marque todos os itens, informe o responsável (nome e CPF válido) e assine.'}</span></div>${podeU('encerrar')?`<button class="btn pri big" data-act="encerrar" ${ok?'':'disabled'}>Encerrar PT</button>`:''}</div>`;
-}
 T.enc = () => {
   const st = statusVis(), pode = ['liberada','vencida','suspensa'].includes(st) && podeU('encerrar');
   const ok = !ED.PE.length;
   return `
-${st==='rascunho'?`<div class="banner warn">O encerramento fica disponível depois que a PT for liberada.</div>`:''}
+${st==='rascunho'?`<div class="banner">O encerramento fica disponível depois que a PT for liberada.</div>`:''}
 <fieldset ${pode?'':'disabled'}>
 ${quadro(1,'Conferência final','e1',`<p class="hint">Conferência final antes de devolver a área.</p><div class="list">${ENC.map(x=>chk(`enc.chk.${x[0]}`,x[1])).join('')}</div>`)}
 ${quadro(2,'Situação do serviço','e2',`<div class="form-grid">
@@ -969,7 +948,6 @@ ${quadro(2,'Situação do serviço','e2',`<div class="form-grid">
   </div>`)}
 ${quadro(3,'Responsável pelo encerramento','e3',`<div class="form-grid">${inp('enc.resp.nome','Nome',{req:1,cls:'c4'})}${inp('enc.resp.funcao','Função',{cls:'c4'})}${inp('enc.resp.cpf','CPF',{req:1,cls:'c4',mask:'cpf',inputmode:'numeric',ph:'000.000.000-00'})}</div>
   <div style="margin-top:10px">${sigBlock('enc.resp.ass','Assinatura')}</div>`,{acoes:btnMeus('resp')})}
-${fimEnc()}
 </fieldset>`;
 };
 
@@ -1081,7 +1059,7 @@ function renderTab(){
   let h = '';
   if((cur==='lib' || cur==='enc') && st!=='rascunho') h += actionBar();
   else if(locked && st==='rascunho') h += `<div class="banner"><span>${soLiberacao()?'Somente consulta: o liberador não altera a APR. A conferência e a liberação ficam na aba Liberação da PT, depois da assinatura do elaborador.':'Somente leitura: seu perfil não edita documentos.'}</span></div>`;
-  else if(locked && cur!=='enc' && cur!=='lib') h += `<div class="banner ok"><span>PT ${statusVis()} · A APR fica bloqueada para edição. Para alterar, use “Duplicar” e emita um novo documento.</span></div>`;
+  else if(locked && cur!=='enc' && cur!=='lib') h += `<div class="banner ok"><span>PT ${statusVis()}. A APR fica bloqueada para edição. Para alterar, use “Duplicar” e emita um novo documento.</span></div>`;
   h += locked ? `<fieldset disabled>${T[cur]()}</fieldset>` : T[cur]();
   p.innerHTML = h; p.scrollTop = top;
   if(cur==='doc') desenharQR();
@@ -1094,45 +1072,37 @@ function renderChrome(){
   ED.P=P; ED.PE=PE;
   /* atualiza os sinais dos quadros sem redesenhar a aba */
   document.querySelectorAll('[data-qs]').forEach(el=>{ const t=document.createElement('span'); t.innerHTML=qStatus(el.dataset.qs); el.replaceWith(t.firstChild); });
-  /* e as barras de liberar / encerrar no fim da aba */
-  const fim=document.querySelector('#panel .action.fim'), hf = !fim ? '' : cur==='lib' ? (rasc?fimLib():'') : cur==='enc' ? fimEnc() : '';
-  if(fim && hf && fim.outerHTML!==hf){ const t=document.createElement('div'); t.innerHTML=hf; fim.replaceWith(t.firstChild); }
   const bl2=document.querySelector('#panel [data-lock]');
-  if(bl2){ const ok=libPodeAssinar(); if(!bl2.closest('fieldset[disabled]')) bl2.disabled=!ok; bl2.textContent=`✍ Assinar${ok?'':' (por último)'}`; const n=document.querySelector('#panel [data-lockn]'); if(n) n.hidden=ok; }
-  const sl=document.querySelector('#panel .sitl>span');
-  if(sl && rasc){ const t=document.createElement('div'); t.innerHTML=topoLib(); sl.replaceWith(t.querySelector('.sitl>span')); }
+  if(bl2){ const ok=libPodeAssinar(); if(!bl2.closest('fieldset[disabled]')) bl2.disabled=!ok; bl2.textContent=`Assinar${ok?'':' (por último)'}`; const n=document.querySelector('#panel [data-lockn]'); if(n) n.hidden=ok; }
   renderFaixa();
   $('docno').textContent = state.meta.numero;
-  const chip=$('chip'); chip.className='chip '+st; chip.textContent=ST_LBL[st];
-  const nTab = k => k==='enc' ? (rasc?0:PE.length) : P.filter(p=>p.b&&p.tab===k).length;
-  const nTot = rasc ? bl.length : (['liberada','suspensa','vencida'].includes(st) ? PE.length : 0);
-  $('pendbtn').textContent = nTot ? `${nTot} pendência${nTot>1?'s':''} · Ver por aba` : 'Ver por aba';
-  $('tabs').innerHTML = TABS.map(([k,l],i)=>{ const n=rasc||k==='enc'?nTab(k):0;
-    return `<button class="tab" role="tab" data-act="tab" data-tab="${k}" aria-selected="${k===cur}"><span class="n">${pad(i+1)}</span><span class="lbl">${l}</span>${n?`<span class="bd">${n}</span>`:''}</button>`; }).join('');
-  const ix = TABS.findIndex(t=>t[0]===cur);
-  $('step').textContent = `${ix+1} / ${TABS.length}`;
-  $('bPrev').disabled = ix===0; $('bNext').disabled = ix===TABS.length-1;
-  const maxNv = state.usarMatriz ? [...riscosOn().map(r=>nivel(state.riscos[r[0]].p,state.riscos[r[0]].s)),...state.riscosExtra.map(x=>nivel(x.p,x.s))].filter(Boolean).sort((a,b)=>b.n-a.n)[0] : null;
-  const itens = (L,w) => L.length?`<ul class="det${w?' w':''}">${L.map(p=>`<li>${esc(p.msg)}</li>`).join('')}</ul>`:'';
-  const abas = TABS.filter(t=>t[0]!=='doc').map(([k,l],i)=>{
-    const lista = k==='enc' ? PE : P.filter(p=>p.tab===k), b=lista.filter(p=>p.b), w=lista.filter(p=>!p.b);
-    const sinal = k==='enc'&&rasc ? '<span class="qs na">após liberar</span>'
-      : b.length ? `<span class="qs pd">${b.length}</span>` : w.length ? `<span class="qs wa">${w.length} alerta${w.length>1?'s':''}</span>` : '<span class="qs ok">✓</span>';
-    return `<li><button class="ta ${k===cur?'cur':''}" data-act="tab" data-tab="${k}"><span class="tn">${pad(i+1)}</span><span>${l}</span>${sinal}</button>${k===cur&&!(k==='enc'&&rasc)?itens(b)+itens(w,true):''}</li>`; }).join('');
-  const depois = !rasc ? `<h3>Validade</h3><div class="valid">${validadeTxt()}</div>
-      ${['liberada','suspensa','vencida'].includes(st)?`<h3>Encerramento</h3>${PE.length?`<div class="gate no">${PE.length} pendência(s) para encerrar</div>${itens(PE)}`:'<div class="gate yes">Pronto para encerrar</div>'}`:''}` : '';
-  $('side').innerHTML = `
-    <h3>Documento</h3>
-    <dl class="kv"><dt>Número</dt><dd>${esc(state.meta.numero)}</dd><dt>Situação</dt><dd><b>${chip.textContent}</b></dd>
-      <dt>Serviço</dt><dd>${esc(state.id.servico.slice(0,70))||'—'}${state.id.servico.length>70?'…':''}</dd>
-      ${maxNv?`<dt>Maior risco</dt><dd><span class="lv lv-${maxNv.c}">${maxNv.label} · ${maxNv.n}</span></dd>`:''}</dl>
-    ${ativOn().length?`<h3>Atividades críticas</h3><div class="mini">${ativOn().map(a=>`<span title="${esc(a.nome)}">${svg(a.icon)}${a.n}</span>`).join('')}</div>`:''}
-    ${rasc?`<h3>Preenchimento por aba</h3><ul class="abas">${abas}</ul>
-    <h3>Liberação</h3><div class="gate ${bl.length?'no':'yes'}">${bl.length?`Bloqueada: ${bl.length} pendência${bl.length>1?'s':''}`:'Liberação permitida'}</div>
-    <p class="hint" style="margin:8px 0 0">Toque numa aba para ver o que falta nela.</p>`:depois}
-    <div class="mini-close" style="margin-top:16px"><button class="btn pendbtn" data-act="pend">Fechar</button></div>`;
+  const tit=tx(state.id.servico).split('\n')[0]||'Nova APR / PT'; $('docTit').textContent=tit; $('docTit').title=tit;
+  const chip=$('chip'); chip.className='st '+st; chip.innerHTML=API.marca(st)+`<span>${ST_LBL[st]}${rasc&&elabAssinou()?', APR assinada':''}</span>`;
+  const ativas = k => k==='enc' ? ['liberada','suspensa','vencida'].includes(st) : rasc && k!=='doc';
+  const lista = k => !ativas(k) ? [] : k==='enc' ? PE : P.filter(p=>p.tab===k);
+  const ix = TABS.findIndex(t=>t[0]===cur), nCur=lista(cur).filter(p=>p.b).length, nTot=TABS.reduce((n,[k])=>n+lista(k).filter(p=>p.b).length,0);
+  /* maior nível de risco da APR */
+  const maxNv = (state.modoEtapas ? state.etapas.flatMap(e=>e.riscos).map(r=>nivel(r.p,r.s)) : state.usarMatriz ? [...riscosOn().map(r=>nivel(state.riscos[r[0]].p,state.riscos[r[0]].s)),...state.riscosExtra.map(x=>nivel(x.p,x.s))] : []).filter(Boolean).sort((a,b)=>b.n-a.n)[0];
+  $('maxRisco').textContent = maxNv ? `Maior risco: ${maxNv.label.toLowerCase()} (${maxNv.n})` : '';
+  $('bVerDoc').hidden = cur==='doc';
+  /* celular e tablet: a aba atual e o que falta nela; abre a lista completa */
+  const ab=$('side').classList.contains('open');
+  $('pendbtn').setAttribute('aria-expanded',String(ab));
+  $('pendbtn').innerHTML = `<span class="pa">${ix+1} de ${TABS.length}, ${TABS[ix][1]}</span>${nCur?`<span class="pf">${nCur} pendência${nCur>1?'s':''}</span>`:nTot?`<span class="po">${nTot} em outras abas</span>`:''}<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>`;
+  const OK='<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Completa"><path d="M3.500 9.500l3.700 3.700 7.300-8"/></svg>';
+  const abas = TABS.map(([k,l],i)=>{
+    const L=lista(k), b=L.filter(p=>p.b), w=L.filter(p=>!p.b), on=k===cur;
+    const sub = k==='enc'&&rasc ? '<small>Depois de liberar</small>'
+      : b.length ? `<small class="f">${b.length>1?`Faltam ${b.length} itens`:on?'Falta 1 item':esc(b[0].msg)}</small>`
+      : w.length ? `<small class="w">${w.length} alerta${w.length>1?'s':''}</small>` : '';
+    return `<li><button type="button" class="ta ${on?'cur':''}" data-act="tab" data-tab="${k}"${on?' aria-current="step"':''}><span class="tn">${i+1}</span><span class="tl">${l}${sub}</span>${ativas(k)&&!b.length?OK:''}</button>${on&&L.length?`${b.length?`<ul class="det">${b.map(p=>`<li>${esc(p.msg)}</li>`).join('')}</ul>`:''}${w.length?`<ul class="det w">${w.map(p=>`<li>${esc(p.msg)}</li>`).join('')}</ul>`:''}`:''}</li>`; }).join('');
+  const hs=`<ul class="abas">${abas}</ul>${rasc?'':`<div class="valid">${validadeTela()}</div>`}`, sd=$('side');
+  if(sd._h!==hs){ const y=sd.scrollTop, f=sd.contains(document.activeElement)&&document.activeElement.dataset.tab; sd.innerHTML=hs; sd._h=hs; sd.scrollTop=y; if(f) sd.querySelector(`[data-tab="${f}"]`)?.focus({preventScroll:true}); }
+  $('bPrev').disabled = ix===0; $('bPrev').innerHTML = ix?`Anterior<span class="nx">: ${TABS[ix-1][1]}</span>`:'Anterior';
+  const hr=rodape(ix), fa=$('footA'); if(fa._h!==hr){ fa.innerHTML=hr; fa._h=hr; }
+  $('foot').classList.toggle('tem',/data-act="(liberar|encerrar)"/.test(hr));
 }
-function go(k){ cur=k; try{ localStorage.setItem(KEY+'-tab',k); }catch(e){} $('side').classList.remove('open'); $('panel').scrollTop=0; renderTab(); const t=document.querySelector(`.tab[data-tab="${k}"]`); t&&t.scrollIntoView({block:'nearest',inline:'nearest'}); }
+function go(k){ cur=k; try{ localStorage.setItem(KEY+'-tab',k); }catch(e){} $('side').classList.remove('open'); $('panel').scrollTop=0; renderTab(); }
 
 /* ---------- Eventos ---------- */
 const EDROOT = document.getElementById('vEdit');
@@ -1145,7 +1115,7 @@ EDROOT.addEventListener('input', e=>{
     const er=el.parentElement.querySelector('.err'); if(er) er.hidden=!bad;
     if(el.dataset.mask==='cep'){ const base=k.replace(/\.cep$/,''), d=v.replace(/\D/g,''); set(k,v); if(d.length===8) buscarCep(base,d); else setSt(base,'Digite o CEP para preencher o endereço, ou preencha à mão.'); renderChrome(); return; } }
   set(k,v);
-  const mt=k.match(/^etapas\.(\d+)\.ativ$/); if(mt){ const t=el.closest('.etapa')?.querySelector('.et-t'); if(t) t.textContent=tx(v); }
+  const mt=k.match(/^etapas\.(\d+)\.ativ$/); if(mt){ const t=el.closest('.etapa')?.querySelector('.et-t'); if(t) t.textContent=tx(v)?'. '+tx(v):''; }
   if(el.type==='checkbox' || el.type==='radio' || el.tagName==='SELECT') renderTab(); else renderChrome();
 });
 EDROOT.addEventListener('change', e=>{ const k=e.target.dataset.k||''; const m=k.match(/^emerg\.hospitais\.(\d+)\./);
@@ -1156,7 +1126,7 @@ EDROOT.addEventListener('click', e=>{
   const a=b.dataset.act;
   if(a==='tab') return go(b.dataset.tab);
   if(a==='prev'||a==='next'){ const i=TABS.findIndex(t=>t[0]===cur)+(a==='next'?1:-1); if(TABS[i]) go(TABS[i][0]); return; }
-  if(a==='pend') return $('side').classList.toggle('open');
+  if(a==='pend'){ $('pendbtn').setAttribute('aria-expanded',String($('side').classList.toggle('open'))); return; }
   if(['sugestoes','addWorker','rmWorker','addImp','rmImp','addRisco','rmRisco','addHosp','rmHosp','addTel','rmTel','addEtapa','upEtapa','addRiscoEt','rmRiscoEt','sugMed'].includes(a) && podeElab()) invalidarAssElab();
   if(a==='ativ'){ if(somenteLeitura()||soLiberacao()||state.meta.status!=='rascunho') return; state.ativ[b.dataset.id]=!state.ativ[b.dataset.id]; if(state.ativ[b.dataset.id]) delete state.ativNA[b.dataset.id]; invalidarAssElab(); save(); return renderTab(); }
   if(a==='ativNA'){ if(somenteLeitura()||soLiberacao()||state.meta.status!=='rascunho') return; state.ativNA[b.dataset.id]={em:new Date().toISOString(),por:ED.usuario?.nome||''}; invalidarAssElab(); save(); return renderTab(); }
@@ -1174,10 +1144,10 @@ EDROOT.addEventListener('click', e=>{
   if(a==='addEtapa'){ if(state.etapas.length>=MAX_ETAPAS) return; state.etapas.push({ativ:'',passo:'',med:'',riscos:[]}); save(); renderTab();
     const f=document.getElementById(fid(`etapas.${state.etapas.length-1}.ativ`)); f&&f.focus(); return; }
   if(a==='rmEtapa'){ const i=+b.dataset.i, e=state.etapas[i], vazia=!tx(e.ativ)&&!tx(e.passo)&&!tx(e.med)&&!e.riscos.length;
-    if(!vazia && armed!=='rmEtapa'+i){ armed='rmEtapa'+i; b.textContent='Confirmar remoção'; setTimeout(()=>{ if(armed==='rmEtapa'+i){ armed=null; b.textContent='Remover'; } },4000); return; }
+    if(!vazia && armed!=='rmEtapa'+i){ armed='rmEtapa'+i; b.className='btn btn-sm bad-o'; b.textContent='Confirmar remoção'; setTimeout(()=>{ if(armed==='rmEtapa'+i){ armed=null; b.className='ibtn'; b.innerHTML=ICL; } },4000); return; }
     armed=null; state.etapas.splice(i,1); invalidarAssElab(); save(); return renderTab(); }
   if(a==='upEtapa'){ const i=+b.dataset.i; if(i>0){ const E=state.etapas; [E[i-1],E[i]]=[E[i],E[i-1]]; save(); renderTab(); } return; }
-  if(a==='addRiscoEt'){ const i=+b.dataset.i, v=($(`addRk_${i}`)||{}).value; if(!v){ API.toast('Escolha um risco na lista.','bad'); return; }
+  if(a==='addRiscoEt'){ const i=+b.dataset.i, v=($(`addRk_${i}`)||{}).value; if(!v){ API.toast('Escolha um risco na lista.','bad'); $(`addRk_${i}`)?.focus(); return; }
     state.etapas[i].riscos.push({id:v,nome:'',p:null,s:null}); save(); renderTab();
     if(v==='outro'){ const f=document.getElementById(fid(`etapas.${i}.riscos.${state.etapas[i].riscos.length-1}.nome`)); f&&f.focus(); } return; }
   if(a==='rmRiscoEt'){ state.etapas[+b.dataset.i].riscos.splice(+b.dataset.j,1); save(); return renderTab(); }
@@ -1194,7 +1164,7 @@ EDROOT.addEventListener('click', e=>{
   if(a==='rmHosp'){ state.emerg.hospitais.splice(+b.dataset.i,1); save(); return renderTab(); }
   if(a==='addTel'){ state.emerg.tel.push({s:'',t:''}); save(); return renderTab(); }
   if(a==='rmTel'){ state.emerg.tel.splice(+b.dataset.i,1); save(); return renderTab(); }
-  if(a==='sign'){ if(b.dataset.k==='lib.liberador.ass' && !state.lib.liberador.ass && !libPodeAssinar()) return API.toast(LOCK_LIB.replace('🔒 ',''),'bad'); return openSig(b.dataset.k,b.dataset.label); }
+  if(a==='sign'){ if(b.dataset.k==='lib.liberador.ass' && !state.lib.liberador.ass && !libPodeAssinar()) return API.toast(LOCK_LIB,'bad'); return openSig(b.dataset.k,b.dataset.label); }
   if(a==='sigClear') return clearSig();
   if(a==='sigCancel') return closeSig();
   if(a==='sigSave') return saveSig();
@@ -1224,7 +1194,7 @@ async function acaoServidor(fn, args, okMsg, irPara){
   if(ED.pendente){ API.toast('Não foi possível salvar as últimas alterações. Tente de novo.','bad'); return; }
   try {
     const doc = await API.call(fn, Object.assign({ p_id: ED.id }, args));
-    aplicarDoc(doc); API.toast(okMsg);
+    aplicarDoc(doc); $('panel').scrollTop=0; API.toast(okMsg);
     if(irPara) go(irPara);
   } catch(e){
     if(e.detalhes && e.detalhes.length) mostrarPendenciasServidor(e.message, e.detalhes);
@@ -1283,7 +1253,7 @@ const pt = e => { const r=cv.getBoundingClientRect(); return [e.clientX-r.left, 
 cv.addEventListener('pointerdown', e=>{ drawing=true; cv.setPointerCapture(e.pointerId); const [x,y]=pt(e); ctx.strokeStyle='#111'; ctx.lineWidth=2.3; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(x,y); });
 cv.addEventListener('pointermove', e=>{ if(!drawing) return; const [x,y]=pt(e); ctx.lineTo(x,y); ctx.stroke(); drawn=true; });
 ['pointerup','pointercancel','pointerleave'].forEach(t=>cv.addEventListener(t,()=>{ drawing=false; }));
-document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if(!$('sigModal').hidden) closeSig(); else if(!$('dlg').hidden) $('dlg').hidden=true; });
+document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if($('side').classList.contains('open')){ $('side').classList.remove('open'); $('pendbtn').setAttribute('aria-expanded','false'); } if(!$('sigModal').hidden) closeSig(); else if(!$('dlg').hidden) $('dlg').hidden=true; });
 /* clique fora da janela também fecha */
 $('dlg').addEventListener('click', e=>{ if(e.target.id==='dlg') $('dlg').hidden=true; });
 

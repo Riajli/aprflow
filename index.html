@@ -6,34 +6,30 @@
 <title>APRFlow · Entrar</title>
 <meta name="description" content="APRFlow: Análise Preliminar de Riscos e Permissão de Trabalho digital, no celular e no computador.">
 <link rel="icon" href="assets/img/icone.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/fonts/fontes.css">
-<link rel="stylesheet" href="assets/css/app.css">
+<link rel="preload" href="assets/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fontes.css?v=20261229">
+<link rel="stylesheet" href="assets/css/app.css?v=20261229">
 </head>
 <body>
-<div class="page">
-  <header class="top"><div class="in g">
-    <div class="brand"><b>APRFlow</b><span>Análise de Riscos · Permissão de Trabalho</span></div>
-  </div></header>
-  <main class="g">
-    <div class="narrow">
-      <form class="card stack" id="fLogin" novalidate>
-        <div>
-          <h1 class="login-h">Entrar</h1>
-          <p class="hint" style="margin:0">Use o e-mail e a senha cadastrados pelo gestor da sua empresa.</p>
-        </div>
-        <div class="msg info" id="mInfo" hidden></div>
-        <div class="msg bad" id="mErro" role="alert" hidden></div>
-        <label class="fld"><span>E-mail</span><input type="text" id="email" inputmode="email" autocomplete="username" required></label>
-        <label class="fld"><span>Senha</span><input type="password" id="senha" autocomplete="current-password" required style="width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:10px 11px"></label>
-        <button class="btn pri big" type="submit" id="bEntrar">Entrar</button>
-        <p class="hint" style="margin:0">Esqueceu a senha? Peça ao gestor da sua empresa para definir uma nova.</p>
-      </form>
-    </div>
+<div class="ent">
+  <main>
+    <form id="fLogin" novalidate>
+      <div>
+        <h1>Entrar</h1>
+        <p class="hint" style="margin-top:10px">Use o e-mail e a senha cadastrados pelo gestor da sua empresa.</p>
+      </div>
+      <div class="msg info" id="mInfo" hidden></div>
+      <div class="msg bad" id="mErro" role="alert" hidden></div>
+      <label class="fld"><span>E-mail</span><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" required></label>
+      <label class="fld"><span>Senha</span><input type="password" id="senha" autocomplete="current-password" required></label>
+      <button class="btn pri" type="submit" id="bEntrar">Entrar</button>
+      <p class="hint">Esqueceu a senha? Peça ao gestor da sua empresa para definir uma nova.</p>
+    </form>
   </main>
-  <div class="foot-note">APRFlow · JL Consultoria</div>
+  <div class="ent-v"><b>APRFlow</b><p>Análise de Riscos e Permissão de Trabalho</p><span>JL Consultoria</span></div>
 </div>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/api.js"></script>
+<script src="assets/js/api.js?v=20261229"></script>
 <script>
 (async function(){
   const $ = id => document.getElementById(id);

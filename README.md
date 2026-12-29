@@ -21,7 +21,7 @@ aprflow/
 │   └── js/
 │       ├── config.js     URL e chave pública do Supabase  ← preencher
 │       ├── api.js        Conexão com o banco (funções RPC)
-│       ├── menu.js       Menu do cabeçalho (nome, itens por perfil, CATs novas)
+│       ├── menu.js       Menu lateral / inferior e sinais de situação
 │       ├── editor.js     Abas, regras, assinaturas e documento
 │       ├── pdf.js        PDF do documento (texto, cabeçalho, rodapé, marca d'água)
 │       ├── assinatura.js Recorte das assinaturas
@@ -35,7 +35,8 @@ aprflow/
 │   ├── 02_funcoes.sql    Funções e regras (rodar de novo a cada atualização)
 │   ├── 03_primeiro_acesso.sql  Cria o administrador inicial (uma vez)
 │   ├── 04_cat.sql        Formulário de CAT: tabelas, bucket e funções (rodar de novo a cada atualização)
-│   └── 05_orcamento.sql  Orçamento: tabelas e funções (rodar de novo a cada atualização, depois do 02)
+│   ├── 05_orcamento.sql  Orçamento: tabelas e funções (rodar de novo a cada atualização, depois do 02)
+│   └── 06_lista_documentos.sql  Detalhes e contagem da lista (já incluído no 02; serve para atualizar só isso)
 ├── supabase/functions/cat/index.ts  Função de servidor do formulário de CAT (colar no Supabase)
 └── .github/workflows/
     ├── manter-ativo.yml  Ping diário para o Supabase gratuito não pausar
@@ -208,6 +209,17 @@ Regras:
 - Depois da liberação, uma faixa fixa abaixo das abas mostra a situação em todas as abas, sem sair da tela ao rolar: verde (liberada, com o tempo restante), amarela (menos de 1 hora), vermelha (suspensa, com o motivo), vermelho-escuro (vencida) e cinza (encerrada). Tocar na faixa leva à aba 07.
 - As abas 07 e 08 abrem com o bloco da situação em destaque e os botões Suspender ou Retomar maiores.
 - Lista de documentos: ícone "Duplicar para nova APR" em cada documento, só para técnico, gestor e administrador. A cópia vem sem assinaturas, conferências, liberação, suspensões e encerramento, com a data de elaboração de hoje.
+
+## Versão 5 (visual novo, 29/12/2026)
+
+1. **Supabase → SQL Editor:** rode só `sql/06_lista_documentos.sql`. O mesmo conteúdo já está no `02_funcoes.sql`, para instalações novas.
+2. **GitHub:** envie as pastas `assets` e `sql` e os arquivos soltos do pacote.
+
+- Letra Schibsted Grotesk, linhas finas no lugar de caixas, menu lateral no computador e embaixo no celular e no tablet. Cores e medidas ficam no início e no bloco VISUAL de `assets/css/app.css`.
+- Lista por Hoje, Ontem e Antes, com o detalhe da situação e a quantidade em cada filtro. Sem o arquivo 06, só esses detalhes não aparecem.
+- Abas do documento em lista, com o que falta em cada uma. Os botões Liberar PT e Encerrar PT ficam no rodapé.
+- O documento, os PDFs, as regras de preenchimento e os dados não mudaram. As fontes Barlow e IBM Plex Mono continuam no site por causa do documento.
+- Ao mudar um arquivo de `assets`, troque o número depois de `?v=` nas páginas, para o navegador não usar a versão antiga.
 
 ## Formulário de CAT (cat.aprflow.com.br)
 

@@ -1,3 +1,6 @@
+/* Schibsted Grotesk (telas do site): Schibsted, SIL Open Font License 1.1. As demais fontes são usadas só no documento (aba Documento). */
+@font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:400 900;font-display:swap;src:url(schibsted-grotesk-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:400 900;font-display:swap;src:url(schibsted-grotesk-latin-wght-normal.woff2) format('woff2')}
 /* Fontes do APRFlow hospedadas no próprio site (licença SIL Open Font License 1.1).
    Barlow e Barlow Semi Condensed: Jeremy Tribby. IBM Plex Mono: IBM. Arquivos do pacote @fontsource 5. */
 @font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url(barlow-latin-400-normal.woff2) format('woff2')}

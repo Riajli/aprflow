@@ -6,54 +6,49 @@
 <title>APRFlow · Verificar PT</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/img/icone.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/fonts/fontes.css">
-<link rel="stylesheet" href="assets/css/app.css">
+<link rel="preload" href="assets/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fontes.css?v=20261229">
+<link rel="stylesheet" href="assets/css/app.css?v=20261229">
 <style>
-  .vf{display:grid;gap:12px}
-  .vcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
-  .vnum{font:500 13px/1 var(--f-mono);color:var(--muted)}
-  .vh{font:700 12px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
-  .vmsg{margin:0;font-size:15px}
-  .vkv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14.5px;margin:0}
-  .vkv dt{color:var(--muted)} .vkv dd{margin:0;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-  .vkv small{color:var(--muted);font-size:13px}
-  .vtime{display:grid;gap:6px}
-  .vtrack{height:8px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
-  .vtrack i{display:block;height:100%;background:var(--ok)}
-  .vtime small{color:var(--muted);font-size:13.5px}
-  .valert{border-radius:10px;padding:10px 12px;font-size:14.5px}
-  .valert b{display:block;font:700 15px/1.2 var(--f-display);margin-bottom:2px}
-  .valert.warn{background:var(--warn-soft);color:#5a3a00} .valert.bad{background:var(--bad-soft);color:#6b1d16}
-  .vchips{display:flex;flex-wrap:wrap;gap:6px}
-  .vchip{display:inline-flex;align-items:center;padding:5px 9px;border-radius:6px;background:var(--brand-soft);font:600 13.5px/1.15 var(--f-display)}
-  .vchecks{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14.5px}
-  .vchecks li{display:flex;gap:8px;align-items:flex-start}
-  .vchecks li::before{content:"✓";color:var(--ok);font-weight:700;flex:0 0 auto}
-  .vchecks li.pres::before{content:"!";color:var(--bad)}
-  .vchecks li.pend::before{content:"•";color:var(--muted)}
-  .vtel{display:grid;gap:6px}
-  .vtel div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
-  .vtel b{font:700 20px/1 var(--f-display);font-variant-numeric:tabular-nums;user-select:all}
-  .vbtn{display:block;text-align:center;padding:11px;border-radius:8px;background:var(--brand);color:var(--brand-ink);font:600 15px/1 var(--f-display);letter-spacing:.03em;text-decoration:none}
-  .vhosp + .vhosp{border-top:1px solid var(--line);padding-top:10px}
-  .vhosp{display:grid;gap:8px}
-  .vempty{color:var(--muted);font-size:14px;margin:0}
+  body{font-size:16px}
+  .vt{background:var(--c,#14201b);color:#fff;padding:18px 20px 22px}
+  .vt>div,.vf{max-width:560px;margin:0 auto}
+  .vt .m{display:flex;justify-content:space-between;gap:12px}
+  .vt .m b{font-size:18px;letter-spacing:-.03em}
+  .vt h1{margin-top:22px;font-size:44px;letter-spacing:-.05em;line-height:1}
+  .vt p{margin:10px 0 0;font-size:17px;line-height:1.4}
+  .vt .big{font-size:20px;font-weight:700;letter-spacing:-.015em}
+  .vtrack{height:8px;margin-top:16px;background:rgba(255,255,255,.3)}.vtrack i{display:block;height:100%;background:#fff}
+  .v-liberada{--c:#007a50}.v-suspensa{--c:#b3261e}.v-vencida{--c:#7d1a14}.v-encerrada,.v-cancelada{--c:#59655f}.v-rascunho{--c:#7a4f00}
+  .vf{padding:0 20px 28px}
+  .vs{border-top:1px solid var(--line);padding:16px 0 22px}
+  .vs:first-child{border:0;padding-top:20px}
+  .vs.em{border-top:2px solid var(--ink)}
+  .vs h2{margin:0 0 8px;font-size:20px}
+  .vkv{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px 12px;margin:0}
+  .vkv dt{color:var(--muted)} .vkv dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+  .vkv small{color:var(--muted);font-size:14.5px;font-weight:400}
+  .vtel a,.vtel div{display:flex;align-items:center;min-height:52px;border-bottom:1px solid var(--line);text-decoration:none}
+  .vtel span{flex:1} .vtel b{font-size:21px;letter-spacing:-.02em;user-select:all}
+  .vhosp{padding-top:16px;display:grid;gap:14px}
+  .vs .btn{display:flex;min-height:50px;font-size:16px}
+  .vchecks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+  .vchecks li{display:flex;gap:10px}
+  .vchecks svg{width:18px;height:18px;margin-top:2px}
+  .vchecks .ok svg{color:var(--ok-bg)} .vchecks .pres{color:var(--bad)} .vchecks .pend{color:var(--muted)}
+  .vat{margin:0 0 18px}
+  .vfim{margin:0;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
-<div class="page">
-  <header class="top"><div class="in g">
-    <div class="brand"><b>APRFlow</b><span>Verificação de Permissão de Trabalho</span></div>
-  </div></header>
-  <main class="g">
-    <div class="narrow vf" id="res"><div class="vcard"><p class="vempty">Consultando…</p></div></div>
-  </main>
-</div>
+<header class="vt" id="topo"><div><div class="m"><b>APRFlow</b><span id="num"></span></div><h1 id="tit">Consultando…</h1><div id="sub"></div></div></header>
+<main class="vf" id="res"></main>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/api.js"></script>
+<script src="assets/js/api.js?v=20261229"></script>
 <script>
 (async function(){
-  const res = document.getElementById('res'), esc = API.esc;
+  const el = id => document.getElementById(id), res = el('res'), esc = API.esc;
+  const erro = m => { el('tit').textContent = 'Não verificado'; res.innerHTML = `<section class="vs"><div class="msg bad">${m}</div></section>`; };
   const pad = n => String(n).padStart(2,'0');
   const FMT_SP = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const fmtDH = s => { if(!s) return '—'; const d=new Date(s); return isNaN(d) ? '—' : FMT_SP.format(d).replace(',', ''); };   /* horário de Brasília */
@@ -61,13 +56,13 @@
   const tx = v => (v==null?'':String(v)).trim();
   const fmtEnd = a => { if(!a) return ''; const l1=[tx(a.log),tx(a.num)].filter(Boolean).join(', '); const cu=[tx(a.cidade),tx(a.uf)].filter(Boolean).join(' - '); return [l1,tx(a.bairro),cu].filter(Boolean).join(', '); };
 
-  const LBL = { rascunho:'Em preparação', liberada:'Liberada', suspensa:'Suspensa', encerrada:'Encerrada', cancelada:'Cancelada', vencida:'Vencida' };
+  const LBL = { rascunho:'PT em preparação', liberada:'PT liberada', suspensa:'PT suspensa', encerrada:'PT encerrada', cancelada:'PT cancelada', vencida:'PT vencida' };
   const MSG = { rascunho:'A PT ainda não foi liberada. O trabalho não pode começar.', liberada:'Trabalho autorizado dentro da validade abaixo.',
     suspensa:'Trabalho interrompido. Aguarde nova conferência e retomada.', encerrada:'Trabalho encerrado. Esta PT não vale mais.',
     cancelada:'Documento cancelado. Não vale como autorização.', vencida:'A validade terminou. O trabalho não pode continuar sem nova PT.' };
-  const ATIV = { a01:'01 Içamento de cargas', a02:'02 Construção civil', a03:'03 Inflamáveis ou explosivos', a04:'04 Trabalho em altura',
-    a05:'05 Circuito energizado', a06:'06 Próximo a área energizada', a07:'07 Trabalho a quente', a08:'08 Espaço confinado',
-    a09:'09 Demolição e escavação', a10:'10 Intempéries climáticas' };
+  const ATIV = { a01:'Içamento de cargas', a02:'Construção civil', a03:'Inflamáveis ou explosivos', a04:'Trabalho em altura',
+    a05:'Circuito energizado', a06:'Próximo a área energizada', a07:'Trabalho a quente', a08:'Espaço confinado',
+    a09:'Demolição e escavação', a10:'Intempéries climáticas' };
   const COND = { a01:'A Permissão de Içamento está emitida e aprovada?', a03:'A medição de inflamáveis está dentro do limite definido pela empresa?',
     a05:'A desenergização ou a distância mínima de segurança está garantida?', a08:'A Permissão de Entrada e Trabalho (PET) está emitida e liberada?',
     a10:'As condições climáticas estão adequadas, sem chuva, ventos fortes ou formação de raios?',
@@ -76,57 +71,50 @@
   const mapsDir = (o,d) => `https://www.google.com/maps/dir/?api=1${o?`&origin=${encodeURIComponent(o)}`:''}&destination=${encodeURIComponent(d)}&travelmode=driving`;
 
   const c = new URLSearchParams(location.search).get('c');
-  if(!c){ res.innerHTML = '<div class="msg bad">Código de verificação ausente. Leia novamente o QR code do documento.</div>'; return; }
+  if(!c)return erro('Código de verificação ausente. Leia novamente o QR code do documento.');
   let d;
   try { d = await API.rpc('verificar_documento', { p_codigo: c }); }
-  catch(e){ res.innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; return; }
-  if(!d){ res.innerHTML = '<div class="msg bad">Documento não encontrado. Confira se o QR code está legível e completo.</div>'; return; }
+  catch(e){ return erro(esc(e.message)); }
+  if(!d)return erro('Documento não encontrado. Confira se o QR code está legível e completo.');
 
   const st = d.status;
-  /* Tempo de validade, suspensão ou vencimento */
-  let topo = '';
-  const ret = d.retomada ? `<div class="valert" style="background:var(--ok-soft,#dcf0e3)"><b>Retomada às ${fmtH(d.retomada.em)} por ${esc(d.retomada.por||'')}</b>${esc(d.retomada.motivo||'')}</div>` : '';
+  /* Topo: situação e tempo de validade, suspensão ou vencimento */
+  let topo = `<p>${MSG[st] || ''}</p>`;
+  const hoje = s => fmtDH(s).slice(0, 10) === fmtDH(new Date()).slice(0, 10), quando = s => (hoje(s) ? '' : `${fmtDH(s).slice(0, 5)} às `) + fmtH(s);
   if(st === 'liberada' && d.validade_ini && d.validade_fim){
     const ini = new Date(d.validade_ini), fim = new Date(d.validade_fim), agora = new Date();
-    const pct = Math.min(100, Math.max(0, (agora - ini) / (fim - ini) * 100));
+    const pct = Math.min(100, Math.max(0, (fim - agora) / (fim - ini) * 100));
     const rest = Math.max(0, fim - agora), h = Math.floor(rest / 36e5), m = Math.floor(rest % 36e5 / 6e4);
     topo = agora < ini
-      ? `<div class="vtime"><small>A validade começa às <b>${fmtH(ini)}</b> e termina às <b>${fmtH(fim)}</b>.</small></div>`
-      : `<div class="vtime"><div class="vtrack"><i style="width:${(100 - pct).toFixed(0)}%"></i></div><small>Restam <b>${h} h ${pad(m)} min</b> de validade (termina às ${fmtH(fim)})</small></div>`;
-    topo += ret;
+      ? `<p>A validade começa às ${fmtH(ini)} e termina às ${fmtH(fim)}.</p>`
+      : `<p>Trabalho autorizado até ${hoje(fim) ? 'as ' : ''}${quando(fim)}.<br>Restam ${h ? `${h}h ${pad(m)}min` : `${m} min`}.</p><div class="vtrack"><i style="width:${pct.toFixed(0)}%"></i></div>`;
+    if(d.retomada) topo += `<p>Retomada às ${fmtH(d.retomada.em)} por ${esc(d.retomada.por||'')}${d.retomada.motivo ? `: ${esc(d.retomada.motivo)}` : ''}</p>`;
   } else if(st === 'vencida' && d.validade_fim){
-    topo = `<div class="valert bad"><b>Venceu às ${fmtH(d.validade_fim)} de ${fmtDH(d.validade_fim).slice(0,10)}</b>Para continuar, é preciso emitir um novo documento.</div>`;
+    topo = `<p>Venceu às ${fmtH(d.validade_fim)} de ${fmtDH(d.validade_fim).slice(0,10)}. O trabalho não pode continuar sem um novo documento.</p>`;
   } else if(st === 'suspensa'){
     const s = d.suspensao;
     const txt = s ? String(s.txt).replace(/^PT suspensa por /, '') : '';
     const [quem, ...mot] = txt.split(': ');
-    topo = `<div class="valert warn"><b>Motivo da suspensão</b>${s ? `${esc(mot.join(': ') || 'não informado')}. Suspensa às ${fmtH(s.em)} por ${esc(quem)}.` : 'Motivo não registrado.'}</div>`;
+    topo = `<p class="big">${s ? esc(mot.join(': ') || 'Motivo não informado') : 'Motivo não registrado'}</p><p>${s ? `Suspensa às ${fmtH(s.em)} por ${esc(quem)}. ` : ''}${MSG.suspensa}</p>`;
   }
+  el('topo').classList.add('v-' + st); el('num').textContent = d.numero; el('tit').textContent = LBL[st] || st; el('sub').innerHTML = topo;
+  document.title = `${LBL[st] || 'PT'} · ${d.numero}`;
 
-  /* Cartão principal */
-  let h = `<div class="vcard">
-    <div><div class="vnum">${esc(d.numero)}</div><div class="verif-st ${st}">${LBL[st] || esc(st)}</div><p class="vmsg">${MSG[st] || ''}</p></div>
-    ${topo}
-    <dl class="vkv">
-      <dt>Empresa executante</dt><dd>${esc(d.empresa || '—')}</dd>
-      ${d.cliente_razao || d.cliente_cnpj ? `<dt>Empresa da atividade</dt><dd>${esc(d.cliente_razao || '')}${d.cliente_cnpj ? `${d.cliente_razao ? '<br>' : ''}<small>CNPJ ${esc(d.cliente_cnpj)}</small>` : ''}</dd>` : ''}
-      ${tx(d.local) || fmtEnd(d.end_local) ? `<dt>Localização</dt><dd>${esc(tx(d.local))}${fmtEnd(d.end_local) ? `${tx(d.local) ? '<br>' : ''}<small>${esc(fmtEnd(d.end_local))}</small>` : ''}</dd>` : ''}
-      <dt>Serviço</dt><dd>${esc(d.servico || '—')}</dd>
-      <dt>Validade</dt><dd>${d.validade_ini ? `${fmtDH(d.validade_ini)} até ${fmtDH(d.validade_fim)} (horário de Brasília)` : 'Aguardando liberação'}</dd>
-      ${d.liberada_em ? `<dt>Liberada em</dt><dd>${fmtDH(d.liberada_em)}</dd>` : ''}
-      ${d.encerrada_em ? `<dt>Encerrada em</dt><dd>${fmtDH(d.encerrada_em)}</dd>` : ''}
-      ${d.encerramento && d.encerramento.nome ? `<dt>Encerrada por</dt><dd>${esc(d.encerramento.nome)}${d.encerramento.funcao ? ' · ' + esc(d.encerramento.funcao) : ''}${d.encerramento.situacao === 'nao' ? ' · serviço não concluído' : ''}</dd>` : ''}
-    </dl></div>`;
-
-  /* Liberação */
+  /* Dados do trabalho */
   const L = d.liberador || {}, E = d.elaborador || {};
-  if(tx(L.nome) || tx(E.nome) || d.executantes){
-    h += `<div class="vcard"><p class="vh">Liberação</p><dl class="vkv">
-      ${tx(L.nome) ? `<dt>Liberado por</dt><dd>${esc(L.nome)}${tx(L.funcao) ? `<br><small>${esc(L.funcao)}</small>` : ''}</dd>` : ''}
-      ${tx(E.nome) ? `<dt>Elaborado por</dt><dd>${esc(E.nome)}${tx(E.reg_num) ? `<br><small>${esc(E.reg_tipo || '')} ${esc(E.reg_num)}</small>` : tx(E.funcao) ? `<br><small>${esc(E.funcao)}</small>` : ''}</dd>` : ''}
-      <dt>Executantes</dt><dd>${d.executantes === 1 ? '1 trabalhador autorizado' : `${d.executantes || 0} trabalhadores autorizados`}</dd>
-    </dl></div>`;
-  }
+  let h = `<section class="vs"><dl class="vkv">
+      <dt>Serviço</dt><dd>${esc(d.servico || '—')}</dd>
+      ${tx(d.local) || fmtEnd(d.end_local) ? `<dt>Local</dt><dd>${esc(tx(d.local))}${fmtEnd(d.end_local) ? `${tx(d.local) ? '<br>' : ''}<small>${esc(fmtEnd(d.end_local))}</small>` : ''}</dd>` : ''}
+      <dt>Executante</dt><dd>${esc(d.empresa || '—')}</dd>
+      ${d.cliente_razao || d.cliente_cnpj ? `<dt>Cliente</dt><dd>${esc(d.cliente_razao || '')}${d.cliente_cnpj ? `${d.cliente_razao ? '<br>' : ''}<small>CNPJ ${esc(d.cliente_cnpj)}</small>` : ''}</dd>` : ''}
+      <dt>Validade</dt><dd>${d.validade_ini ? `${fmtDH(d.validade_ini)} até ${fmtDH(d.validade_fim)}<br><small>horário de Brasília</small>` : 'Aguardando liberação'}</dd>
+      ${tx(L.nome) ? `<dt>Liberada por</dt><dd>${esc(L.nome)}${tx(L.funcao) ? `<br><small>${esc(L.funcao)}</small>` : ''}</dd>` : ''}
+      ${tx(E.nome) ? `<dt>Elaborada por</dt><dd>${esc(E.nome)}${tx(E.reg_num) ? `<br><small>${esc(E.reg_tipo || '')} ${esc(E.reg_num)}</small>` : tx(E.funcao) ? `<br><small>${esc(E.funcao)}</small>` : ''}</dd>` : ''}
+      <dt>Equipe</dt><dd>${d.executantes === 1 ? '1 trabalhador autorizado' : `${d.executantes || 0} trabalhadores autorizados`}</dd>
+      ${d.liberada_em && d.liberada_em !== d.validade_ini ? `<dt>Liberada em</dt><dd>${fmtDH(d.liberada_em)}</dd>` : ''}
+      ${d.encerrada_em ? `<dt>Encerrada em</dt><dd>${fmtDH(d.encerrada_em)}</dd>` : ''}
+      ${d.encerramento && d.encerramento.nome ? `<dt>Encerrada por</dt><dd>${esc(d.encerramento.nome)}${d.encerramento.funcao ? `<br><small>${esc(d.encerramento.funcao)}</small>` : ''}${d.encerramento.situacao === 'nao' ? '<br><small>serviço não concluído</small>' : ''}</dd>` : ''}
+    </dl></section>`;
 
   /* Atividades críticas e condições impeditivas */
   const ativ = (d.ativ || []).filter(k => ATIV[k]);
@@ -138,29 +126,33 @@
     const titulo = m ? (d.imped_extra || [])[+m[1]] : COND[k];
     return titulo ? { titulo, v: imped[k] } : null;
   }).filter(Boolean);
+  const MK = { ok:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.700 8.300l2.300 2.300 4.300-4.700" fill="none" stroke="#fff" stroke-width="1.900"/></svg>', pres:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h14v14H1z" fill="currentColor"/><path d="M4.800 4.800l6.400 6.400M11.200 4.800l-6.400 6.400" stroke="#fff" stroke-width="1.900"/></svg>', pend:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.100" fill="none" stroke="currentColor" stroke-width="1.800"/></svg>' };
+  let hAtiv = '';
   if(ativ.length || conds.length){
-    h += `<div class="vcard"><p class="vh">Atividades críticas</p>
-      ${ativ.length ? `<div class="vchips">${ativ.map(k => `<span class="vchip">${ATIV[k]}</span>`).join('')}</div>` : '<p class="vempty">Nenhuma atividade crítica marcada.</p>'}
-      ${conds.length ? `<p class="vh" style="margin-top:4px">Verificação das condições impeditivas</p>
-        <ul class="vchecks">${conds.map(x => `<li class="${x.v === 'presente' ? 'pres' : x.v === 'ausente' ? '' : 'pend'}">${esc(x.titulo)} ${x.v === 'presente' ? '<b style="color:var(--bad)">NÃO</b>' : x.v === 'ausente' ? '<b style="color:var(--ok)">Sim</b>' : '<span style="color:var(--muted)">não respondida</span>'}</li>`).join('')}</ul>` : ''}
-    </div>`;
+    hAtiv = `<section class="vs"><h2>Atividades críticas</h2>
+      <p class="vat">${ativ.length ? ativ.map(k => ATIV[k]).join('<br>') : 'Nenhuma atividade crítica marcada.'}</p>
+      ${conds.length ? `<h2>Condições verificadas</h2>
+        <ul class="vchecks">${conds.map(x => { const k = x.v === 'presente' ? 'pres' : x.v === 'ausente' ? 'ok' : 'pend'; return `<li class="${k}">${MK[k]}<span>${esc(x.titulo)} <b>${{ pres:'Não', ok:'Sim', pend:'não respondida' }[k]}</b></span></li>`; }).join('')}</ul>` : ''}
+    </section>`;
   }
 
   /* Emergência */
   const tels = d.telefones || [], hosp = d.hospitais || [];
   if(tels.length || hosp.length){
     const origem = fmtEnd(d.end_local) || fmtEnd(d.end_empresa);
-    h += `<div class="vcard"><p class="vh">Em caso de emergência</p>
-      ${tels.length ? `<div class="vtel">${tels.map(t => `<div><span>${esc(t.s || 'Telefone')}</span><b>${esc(t.t)}</b></div>`).join('')}</div>` : ''}
+    const disca = n => { const x = tx(n).replace(/[^\d+]/g, ''); return x.length >= 3 && x.length <= 14 ? x : ''; };
+    h += `<section class="vs em"><h2>Em caso de emergência</h2>
+      ${tels.length ? `<div class="vtel">${tels.map(t => { const n = disca(t.t), c = `<span>${esc(t.s || 'Telefone')}</span><b>${esc(t.t)}</b>`; return n ? `<a href="tel:${n}">${c}</a>` : `<div>${c}</div>`; }).join('')}</div>` : ''}
       ${hosp.map(x => { const dest = fmtEnd(x.addr); return `<div class="vhosp"><dl class="vkv">
-          <dt>Hospital</dt><dd>${esc(x.nome)}${tx(x.km) || tx(x.min) ? `<br><small>${[tx(x.km) ? esc(x.km)+' km' : '', tx(x.min) ? esc(x.min)+' min' : ''].filter(Boolean).join(' · ')}</small>` : ''}</dd>
-          ${tx(x.tel) ? `<dt>Telefone</dt><dd><b style="user-select:all">${esc(x.tel)}</b></dd>` : ''}
+          <dt>Hospital</dt><dd>${esc(x.nome)}${tx(x.km) || tx(x.min) ? `<br><small>${[tx(x.km) ? esc(x.km)+' km' : '', tx(x.min) ? esc(x.min)+' min' : ''].filter(Boolean).join(', ')}</small>` : ''}</dd>
+          ${tx(x.tel) ? `<dt>Telefone</dt><dd>${disca(x.tel) ? `<a href="tel:${disca(x.tel)}">${esc(x.tel)}</a>` : esc(x.tel)}</dd>` : ''}
           ${dest ? `<dt>Endereço</dt><dd>${esc(dest)}</dd>` : ''}
-        </dl>${dest ? `<a class="vbtn" href="${mapsDir(origem, dest)}" target="_blank" rel="noopener">Abrir rota até o hospital ↗</a>` : ''}</div>`; }).join('')}
-    </div>`;
+        </dl>${dest ? `<a class="btn pri" href="${mapsDir(origem, dest)}" target="_blank" rel="noopener">Abrir rota até o hospital</a>` : ''}</div>`; }).join('')}
+    </section>`;
   }
+  h += hAtiv;
 
-  h += `<div class="foot-note" style="padding:4px 0 0">Consultado em ${fmtDH(d.consultado_em)} · Dados pessoais da equipe não são exibidos</div>`;
+  h += `<p class="vfim">Consultado em ${fmtDH(d.consultado_em)}. Dados pessoais da equipe não são exibidos.</p>`;
   res.innerHTML = h;
 })();
 </script>
